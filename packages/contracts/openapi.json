@@ -1,0 +1,873 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Studio shared API candidate",
+  "version": "0.1.0-candidate",
+  "description": "Review proposal only, not deployed. Synthetic examples, no real data. Authentication, tenant identity, entitlement, provider selection and financial facts are server-side. No automatic paid fallback.",
+  "x-provenance": {
+   "source": "docs/design/studio-openapi-draft.json",
+   "commit": "cc7681df3307e8198260f1ffa768e067b10f589b",
+   "author": "ChatGPT (PR #5)",
+   "adoptedBy": "Claude Code (Issue #3, temporary delegate)",
+   "status": "CANDIDATE - not agreed; no production connection"
+  }
+ },
+ "servers": [
+  {
+   "url": "http://localhost:8787",
+   "description": "Proposed local development endpoint; not implemented"
+  }
+ ],
+ "security": [
+  {
+   "bearerAuth": []
+  }
+ ],
+ "paths": {
+  "/v1/entitlements": {
+   "get": {
+    "operationId": "getEntitlements",
+    "description": "Read authenticated tenant's capability snapshot; never a guarantee of future admission.",
+    "responses": {
+     "200": {
+      "description": "Capability snapshot",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Entitlements"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Stable error codes: UNAUTHENTICATED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "UNAUTHENTICATED"
+           ]
+          },
+          "requestId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128
+          }
+         },
+         "required": [
+          "code",
+          "requestId"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Stable error codes: NOT_ENTITLED, PAID_DISABLED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "NOT_ENTITLED",
+            "PAID_DISABLED"
+           ]
+          },
+          "requestId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128
+          }
+         },
+         "required": [
+          "code",
+          "requestId"
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Stable error codes: CASH_UNAVAILABLE, PROVIDER_UNVERIFIED, COST_UNKNOWN, SERVICE_UNAVAILABLE",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "CASH_UNAVAILABLE",
+            "PROVIDER_UNVERIFIED",
+            "COST_UNKNOWN",
+            "SERVICE_UNAVAILABLE"
+           ]
+          },
+          "requestId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128
+          }
+         },
+         "required": [
+          "code",
+          "requestId"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/jobs": {
+   "post": {
+    "operationId": "submitJob",
+    "description": "Durably enqueue a tenant-scoped job only after entitlement, quota and budget admission; atomic idempotency registration. Replay identical canonical request returns existing job, no new dispatch. Paid denied by default. Client must not supply tenant, provider, quota or price.",
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 16,
+       "maxLength": 128,
+       "pattern": "^[A-Za-z0-9._~-]+$"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JobRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Identical replay, current job",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "202": {
+      "description": "Accepted new job",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Stable error codes: INVALID_REQUEST",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "INVALID_REQUEST"
+           ]
+          },
+          "requestId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128
+          }
+         },
+         "required": [
+          "code",
+          "requestId"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Stable error codes: UNAUTHENTICATED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "UNAUTHENTICATED"
+           ]
+          },
+          "requestId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128
+          }
+         },
+         "required": [
+          "code",
+          "requestId"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Stable error codes: NOT_ENTITLED, PAID_DISABLED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "NOT_ENTITLED",
+            "PAID_DISABLED"
+           ]
+          },
+          "requestId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128
+          }
+         },
+         "required": [
+          "code",
+          "requestId"
+         ]
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Stable error codes: IDEMPOTENCY_CONFLICT",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "IDEMPOTENCY_CONFLICT"
+           ]
+          },
+          "requestId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128
+          }
+         },
+         "required": [
+          "code",
+          "requestId"
+         ]
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "Stable error codes: PAYLOAD_TOO_LARGE",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "PAYLOAD_TOO_LARGE"
+           ]
+          },
+          "requestId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128
+          }
+         },
+         "required": [
+          "code",
+          "requestId"
+         ]
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Stable error codes: QUOTA_EXHAUSTED, CAPACITY_EXHAUSTED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "QUOTA_EXHAUSTED",
+            "CAPACITY_EXHAUSTED"
+           ]
+          },
+          "requestId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128
+          }
+         },
+         "required": [
+          "code",
+          "requestId"
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Stable error codes: CASH_UNAVAILABLE, PROVIDER_UNVERIFIED, COST_UNKNOWN, SERVICE_UNAVAILABLE",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "CASH_UNAVAILABLE",
+            "PROVIDER_UNVERIFIED",
+            "COST_UNKNOWN",
+            "SERVICE_UNAVAILABLE"
+           ]
+          },
+          "requestId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128
+          }
+         },
+         "required": [
+          "code",
+          "requestId"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/jobs/{jobId}": {
+   "get": {
+    "operationId": "getJob",
+    "description": "Poll current state. Unknown or other-tenant IDs have indistinguishable NOT_FOUND responses. No external actions or provider replay triggered by polling.",
+    "parameters": [
+     {
+      "name": "jobId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 128
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Job state",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Stable error codes: UNAUTHENTICATED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "UNAUTHENTICATED"
+           ]
+          },
+          "requestId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128
+          }
+         },
+         "required": [
+          "code",
+          "requestId"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Stable error codes: NOT_FOUND",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "NOT_FOUND"
+           ]
+          },
+          "requestId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128
+          }
+         },
+         "required": [
+          "code",
+          "requestId"
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Stable error codes: CASH_UNAVAILABLE, PROVIDER_UNVERIFIED, COST_UNKNOWN, SERVICE_UNAVAILABLE",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "CASH_UNAVAILABLE",
+            "PROVIDER_UNVERIFIED",
+            "COST_UNKNOWN",
+            "SERVICE_UNAVAILABLE"
+           ]
+          },
+          "requestId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128
+          }
+         },
+         "required": [
+          "code",
+          "requestId"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "Opaque or signed access token verified server-side; exact auth mechanism subject to review."
+   }
+  },
+  "schemas": {
+   "Entitlements": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "services": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "enum": [
+        "prompt",
+        "career"
+       ]
+      }
+     },
+     "remainingUnits": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000000
+     },
+     "paidEnabled": {
+      "type": "boolean"
+     },
+     "freeCapacityStatus": {
+      "type": "string",
+      "enum": [
+       "AVAILABLE",
+       "EXHAUSTED",
+       "UNKNOWN"
+      ]
+     },
+     "asOf": {
+      "type": "string",
+      "format": "date-time"
+     }
+    },
+    "required": [
+     "services",
+     "remainingUnits",
+     "paidEnabled",
+     "freeCapacityStatus",
+     "asOf"
+    ]
+   },
+   "PromptInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "goal": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+     },
+     "context": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 4000
+     },
+     "constraints": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 4000
+     },
+     "output": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+     },
+     "verification": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 2000
+     }
+    },
+    "required": [
+     "goal",
+     "output"
+    ]
+   },
+   "CareerInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "facts": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     },
+     "role": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 300
+     },
+     "strength": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 300
+     }
+    },
+    "required": [
+     "facts"
+    ]
+   },
+   "JobRequest": {
+    "oneOf": [
+     {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "service": {
+        "type": "string",
+        "const": "prompt"
+       },
+       "operation": {
+        "type": "string",
+        "const": "compose_prompt"
+       },
+       "requestedMode": {
+        "type": "string",
+        "enum": [
+         "free",
+         "paid"
+        ]
+       },
+       "input": {
+        "$ref": "#/components/schemas/PromptInput"
+       }
+      },
+      "required": [
+       "service",
+       "operation",
+       "requestedMode",
+       "input"
+      ]
+     },
+     {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "service": {
+        "type": "string",
+        "const": "career"
+       },
+       "operation": {
+        "type": "string",
+        "const": "draft_self_pr"
+       },
+       "requestedMode": {
+        "type": "string",
+        "enum": [
+         "free",
+         "paid"
+        ]
+       },
+       "input": {
+        "$ref": "#/components/schemas/CareerInput"
+       }
+      },
+      "required": [
+       "service",
+       "operation",
+       "requestedMode",
+       "input"
+      ]
+     }
+    ]
+   },
+   "Output": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000
+     },
+     "executionKind": {
+      "type": "string",
+      "enum": [
+       "DETERMINISTIC_TEMPLATE",
+       "MODEL_GENERATED"
+      ]
+     },
+     "evaluationStatus": {
+      "type": "string",
+      "const": "NOT_EVALUATED"
+     }
+    },
+    "required": [
+     "text",
+     "executionKind",
+     "evaluationStatus"
+    ]
+   },
+   "Job": {
+    "oneOf": [
+     {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+       },
+       "service": {
+        "type": "string",
+        "enum": [
+         "prompt",
+         "career"
+        ]
+       },
+       "operation": {
+        "type": "string",
+        "enum": [
+         "compose_prompt",
+         "draft_self_pr"
+        ]
+       },
+       "requestedMode": {
+        "type": "string",
+        "enum": [
+         "free",
+         "paid"
+        ]
+       },
+       "createdAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "QUEUED",
+         "RUNNING",
+         "OUTCOME_UNKNOWN"
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "service",
+       "operation",
+       "requestedMode",
+       "createdAt",
+       "status"
+      ]
+     },
+     {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+       },
+       "service": {
+        "type": "string",
+        "enum": [
+         "prompt",
+         "career"
+        ]
+       },
+       "operation": {
+        "type": "string",
+        "enum": [
+         "compose_prompt",
+         "draft_self_pr"
+        ]
+       },
+       "requestedMode": {
+        "type": "string",
+        "enum": [
+         "free",
+         "paid"
+        ]
+       },
+       "createdAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "status": {
+        "type": "string",
+        "const": "SUCCEEDED"
+       },
+       "output": {
+        "$ref": "#/components/schemas/Output"
+       }
+      },
+      "required": [
+       "id",
+       "service",
+       "operation",
+       "requestedMode",
+       "createdAt",
+       "status",
+       "output"
+      ]
+     },
+     {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+       },
+       "service": {
+        "type": "string",
+        "enum": [
+         "prompt",
+         "career"
+        ]
+       },
+       "operation": {
+        "type": "string",
+        "enum": [
+         "compose_prompt",
+         "draft_self_pr"
+        ]
+       },
+       "requestedMode": {
+        "type": "string",
+        "enum": [
+         "free",
+         "paid"
+        ]
+       },
+       "createdAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "status": {
+        "type": "string",
+        "const": "FAILED"
+       },
+       "failureCode": {
+        "type": "string",
+        "enum": [
+         "EXECUTION_FAILED",
+         "CANCELLED_BEFORE_DISPATCH",
+         "UNSUPPORTED_OUTPUT"
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "service",
+       "operation",
+       "requestedMode",
+       "createdAt",
+       "status",
+       "failureCode"
+      ]
+     }
+    ]
+   }
+  }
+ }
+}
