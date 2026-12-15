@@ -106,6 +106,14 @@ func (h *Hub) Call(id,method string,q Request) (Result,error) {
  out:=func()Result{return Result{State:m.state}}
  switch method {
  case "status":return out(),nil
+ case "sync":
+  // Read state and delta under the same lock. Only the bound member's
+  // current room can be read; an old scope never selects a room.
+  if m.state.Phase!="matched" {return out(),nil}
+  changed:=q.Scope!=m.state.Scope
+  if changed {q.After=0}
+  r,err:=h.read(m,q.After);if err!=nil{return Result{},err}
+  r.Reset=r.Reset||changed;return r,nil
  case "join":
   if m.state.Phase!="idle" {return out(),nil}
   now:=h.now();if !m.lastJoin.IsZero()&&now.Sub(m.lastJoin)<1500*time.Millisecond{return Result{},ErrRate}
@@ -131,16 +139,20 @@ func (h *Hub) Call(id,method string,q Request) (Result,error) {
   if _,err:=h.engine.Send(m.handle,q.Text);err!=nil{return Result{},err}
   m.lastSend=now;signal(m);signal(m.peer);return out(),nil
  case "read":
-  if q.After>m.offered{return Result{},ErrDenied}
-  entries,through,reset,err:=h.engine.Read(m.handle,q.After,nil);if err!=nil{return Result{},err}
-  m.offered=through;r:=out();r.Through=through;r.Reset=reset
-  for _,entry:=range entries {r.Messages=append(r.Messages,Message{entry.Seq,entry.Seat==m.handle.Seat,entry.Text})}
-  return r,nil
+  return h.read(m,q.After)
  case "ack":
   if q.Through>m.offered{return Result{},ErrDenied}
   if err:=h.engine.Ack(m.handle,q.Through);err!=nil{return Result{},err};return out(),nil
  default:return Result{},ErrDenied
  }
+}
+// read requires the hub lock and an already matched member.
+func (h *Hub) read(m *member,after uint64) (Result,error) {
+ if after>m.offered{return Result{},ErrDenied}
+ entries,through,reset,err:=h.engine.Read(m.handle,after,nil);if err!=nil{return Result{},err}
+ m.offered=through;r:=Result{State:m.state,Through:through,Reset:reset}
+ for _,entry:=range entries {r.Messages=append(r.Messages,Message{entry.Seq,entry.Seat==m.handle.Seat,entry.Text})}
+ return r,nil
 }
 // RPC uses only the server-bound connection identity; client input cannot select a member.
 func (h *Hub) RPC(id,method string,data []byte) ([]byte,error) {

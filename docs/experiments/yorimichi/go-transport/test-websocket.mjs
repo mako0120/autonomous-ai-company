@@ -80,9 +80,16 @@ try {
   check(message.messages.length===1 && message.messages[0].text==='日本語テスト' && !message.messages[0].mine && message.through===1);
   await b.rpc('ack',{scope:ab,through:1});
   check(!(await d.rpc('read',{scope:cd})).messages?.length);
+  // Atomic status + read cannot use a supplied scope to select another room.
+  const snapshot=await b.rpc('sync',{scope:cd,after:999});
+  check(snapshot.state.scope===ab && snapshot.reset===true && snapshot.through===1 && snapshot.messages.length===1 && snapshot.messages[0].text==='日本語テスト');
+  const delta=await b.rpc('sync',{scope:ab,after:1});
+  check(delta.state.scope===ab && !delta.reset && !delta.messages?.length && delta.through===1);
+  await denied(b.rpc('sync',{scope:ab,after:2}));
   await a.rpc('leave',{scope:ab});
   await denied(b.rpc('read',{scope:ab}));
-  check((await b.rpc('status')).state.phase==='idle');
+  const ended=await b.rpc('sync',{scope:ab,after:1});
+  check(ended.state.phase==='idle' && !ended.messages?.length && !ended.through);
   const beforeClose=d.notices;
   c.close();
   await until(()=>d.notices>beforeClose);

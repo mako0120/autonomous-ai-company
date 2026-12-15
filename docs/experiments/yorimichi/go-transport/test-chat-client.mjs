@@ -10,14 +10,13 @@ for(let i=0;i<1000;i++){
   const chat=new Chat((h,c)=>{hint=h;closed=c;return wire={connect:async()=>{},close:()=>{closed();},rpc:async(method,data)=>{
     active++;peak=Math.max(peak,active);calls.push(method);
     try {
-      if(method==='status')return {state:phase==='matched'?state:{phase:'idle'}};
-      if(method==='read'){if(delayed)return await delayed.promise;return {state,messages:seq>data.after?[{seq,mine:false,text:'<script>あ</script>'}]:[],through:seq};}
+      if(method==='sync'){if(phase==='idle')return {state:{phase:'idle'}};if(delayed)return await delayed.promise;return {state,messages:seq>data.after?[{seq,mine:false,text:'<script>あ</script>'}]:[],through:seq};}
       if(method==='send')seq++;
       return {state};
     }finally{active--;}
   }};},v=>view=v);
   await chat.start();await tick();check(view.phase,'matched');check(view.messages.length,0);
-  seq=1;hint();for(let j=0;j<100;j++)hint();await tick();check(view.messages.length,1);check(view.messages[0].text,'<script>あ</script>');check(peak,1);check(calls.filter(x=>x==='status').length,3);
+  seq=1;hint();for(let j=0;j<100;j++)hint();await tick();check(view.messages.length,1);check(view.messages[0].text,'<script>あ</script>');check(peak,1);check(calls.filter(x=>x==='sync').length,3);check(calls.filter(x=>x==='ack').length,1);check(calls.filter(x=>x==='read'||x==='status').length,0);
   delayed=deferred();hint();await tick();const before=calls.filter(x=>x==='ack').length;
   chat.exit();check(view.phase,'offline');check(view.messages,[]);
   delayed.resolve({state,messages:[{seq:2,mine:false,text:'late'}],through:2});await tick();check(view.messages,[]);check(calls.filter(x=>x==='ack').length,before);
@@ -28,7 +27,7 @@ for(let i=0;i<1000;i++){
 let view, sent=0, corrupt=false, notify;
 const chat=new Chat((h,c)=>{notify=h;return {connect:async()=>{},close:()=>c(),rpc:async method=>{
   if(method==='send'){sent++;throw new Error('unknown outcome');}
-  if(method==='read')return {state,messages:corrupt?[{seq:9,mine:true,text:'bad'}]:[],through:corrupt?9:0};
+  if(method==='sync')return {state,messages:corrupt?[{seq:9,mine:true,text:'bad'}]:[],through:corrupt?9:0};
   return {state};
 }};},v=>view=v);
 await chat.start();await tick();check(await chat.send('test'),false);await tick();check(sent,1);corrupt=true;notify();await tick();check(view.phase,'offline');check(view.messages,[]);

@@ -66,22 +66,20 @@ export class Chat {
     this.busy=true;this.dirty=false;
     const w=this.wire;
     try {
-      const {state}=await w.rpc('status');if(epoch!==this.epoch)return;
+      const result=await w.rpc('sync',{scope:this.state.scope??'',after:this.through});if(epoch!==this.epoch)return;
+      const {state}=result;
       if(!['idle','waiting','matched'].includes(state?.phase)|| (state.phase!=='idle'&&!/^[a-f0-9]{48}$/.test(state.scope)))throw new Error('state');
       if(state.phase==='idle'){this.exit();return;}
       if(state.scope!==this.state.scope)this.reset(state.phase);
       this.state=state;
       if(state.phase!=='matched')return;
-      let result;
-      try{result=await w.rpc('read',{scope:state.scope,after:this.through});}catch{if(epoch===this.epoch)this.exit();return;}
-      if(epoch!==this.epoch)return;
       const incoming=result.messages??[], through=result.through??0;
       if(result.state?.scope!==state.scope||result.state?.phase!=='matched'||!Array.isArray(incoming)||incoming.length>21||!Number.isSafeInteger(through)||through<0||through<this.through)throw new Error('history');
       let seq=result.reset?(incoming[0]?.seq??1)-1:this.through;
       for(const m of incoming){if(!Number.isSafeInteger(m.seq)||m.seq!==++seq||typeof m.mine!=='boolean'||typeof m.text!=='string'||[...m.text].length>500)throw new Error('message');}
       if(seq!==through)throw new Error('cursor');
       this.messages=[...(result.reset?[]:this.messages),...incoming].slice(-200);this.through=through;this.view();
-      if(through)await w.rpc('ack',{scope:state.scope,through});
+      if(incoming.length)await w.rpc('ack',{scope:state.scope,through});
     }catch{this.fail(epoch);}finally{this.finish(epoch);}
   }
   async send(text){
