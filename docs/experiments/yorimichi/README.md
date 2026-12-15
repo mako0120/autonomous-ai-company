@@ -49,3 +49,6 @@ See ENDURANCE_EVIDENCE.md: optional text deltas and compact ACK, 1000 rooms over
 
 ## No metered provider: local process fleet
 See FLEET_EVIDENCE.md. Optional native Node local-fleet.mjs, default 4 independent 1000-session workers, bounded restart and partial-aware presence. 1000 real routing cycles using synthetic worker fixture; actual full chat fleet not yet exercised. Matching within each shard only. Existing hardware required; no free-tier dependency or additional paid service; no unlimited physical capacity or perpetual zero-cost guarantee.
+
+## Actual chat fleet integration
+See FLEET_CHAT_EVIDENCE.md: 2000 simultaneous SSE streams, 1000 initial actual chat rooms, 1500 normal exit cycles, 29554 HTTP requests, 50541 checks, 0 unexpected 5xx. One real worker SIGKILL; 500 surviving rooms continued, 500 failed rooms lost and new sessions admitted after restart. Actual reconstructed source runtime with transfer checksum, placeholder HTML; not full browser or 100k sustained run. Test runner saved. No deployment or new service expense.
