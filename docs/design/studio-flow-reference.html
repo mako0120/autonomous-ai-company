@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"><title>Studio 操作フロー試作</title><style>
+:root{font-family:system-ui,sans-serif;color:#18253a;background:#f3f5f9;line-height:1.6}*{box-sizing:border-box}body{margin:0}header{background:#14263e;color:white;padding:1.5rem max(1rem,calc((100% - 1080px)/2))}h1{font-size:1.5rem;margin:0}header p{margin:.4rem 0 0;color:#d4dfeb}main{max-width:1080px;margin:0 auto;padding:1rem}.notice{background:#fff;border:1px solid #c6d2e1;padding:.8rem;border-radius:10px;margin-bottom:1rem}nav{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}button{font:inherit;border:1px solid #35517b;background:white;color:#18304f;border-radius:8px;padding:.5rem .9rem;cursor:pointer}button.primary,button[aria-pressed=true]{background:#244b80;color:white}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #bd7913;outline-offset:2px}.panel{background:#fff;border:1px solid #d3dce8;padding:1.2rem;border-radius:12px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}label{display:block;font-weight:600;margin:.6rem 0 .2rem}textarea,input{font:inherit;width:100%;border:1px solid #8192a9;border-radius:7px;padding:.55rem;background:#fff;color:#14263e}textarea{resize:vertical;min-height:5rem}textarea.out{min-height:27rem}h2{margin-top:0}h3{margin:.1rem 0 .5rem}.help{font-size:.88rem;color:#41546c}.actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem}.status{min-height:1.6rem;font-size:.9rem}footer{margin-top:1rem;font-size:.9rem;color:#41546c}@media(max-width:730px){.layout{grid-template-columns:1fr}textarea.out{min-height:18rem}}
+</style></head><body>
+<header><h1>Studio / 操作フロー試作</h1><p>Prompt Studio と Career Studio — 設計検証専用</p></header>
+<main><div class="notice"><strong>オフライン・テンプレートモード</strong>：実AI・企業検索・決済・保存・送信機能は未接続。入力はこのページ内だけで処理します。実際の個人情報は入力しないでください。</div>
+<nav aria-label="サービス切替"><button type="button" id="pTab" aria-pressed="true" aria-controls="prompt">Prompt Studio</button><button type="button" id="cTab" aria-pressed="false" aria-controls="career">Career Studio</button></nav>
+<section class="panel" id="prompt"><h2>プロンプトを組み立てる</h2><div class="layout"><div>
+<label for="goal">目的（必須）</label><input id="goal" maxlength="500" placeholder="例：会議メモを要約する">
+<label for="context">背景・入力</label><textarea id="context" maxlength="4000"></textarea>
+<label for="constraints">制約・禁止事項</label><textarea id="constraints" maxlength="4000" placeholder="日本語で回答／外部送信禁止"></textarea>
+<label for="output">成果物（必須）</label><input id="output" maxlength="1000" placeholder="例：箇条書きの要約">
+<label for="verification">検証方法</label><textarea id="verification" maxlength="2000"></textarea>
+<div class="actions"><button type="button" class="primary" id="pBuild">組み立てる・下書きを更新</button><button type="button" id="pReset">入力を消去</button></div><p role="status" class="status" id="pStatus"></p>
+</div><div><h3><label for="pOut">編集可能な下書き</label></h3><p class="help">品質スコア：未評価。目的・制約が保持されているか確認してください。</p><p class="help" id="pDraftState" role="status">下書きなし</p><textarea class="out" id="pOut" aria-describedby="pDraftState" spellcheck="false"></textarea><button type="button" id="pSelect">コピー用に選択</button></div></div></section>
+<section class="panel" id="career" hidden><h2>自己PRの準備</h2><div class="layout"><div>
+<label for="facts">本人が確認した経験（必須）</label><textarea id="facts" maxlength="4000" placeholder="例：大学のグループ課題で発表資料を作成した"></textarea>
+<label for="role">希望職種</label><input id="role" maxlength="300">
+<label for="strength">本人が確認した強み</label><input id="strength" maxlength="300">
+<p class="help">成果・数値・資格を自動で作り足しません。未入力箇所は記入欄として残します。</p><div class="actions"><button type="button" class="primary" id="cBuild">組み立てる・下書きを更新</button><button type="button" id="cReset">入力を消去</button></div><p role="status" class="status" id="cStatus"></p>
+</div><div><h3><label for="cOut">編集可能な下書き</label></h3><p class="help">本人確認が必要なテンプレートです。内定予測ではありません。</p><p class="help" id="cDraftState" role="status">下書きなし</p><textarea class="out" id="cOut" aria-describedby="cDraftState" spellcheck="false"></textarea><button type="button" id="cSelect">コピー用に選択</button></div></div></section>
+<footer><button type="button" id="selftest">参照ロジックの自己テスト</button> <span role="status" id="testResult"></span><p>本番サービスではありません。履歴書PDF、認証、企業研究、実AI、品質評価は未実装です。</p></footer></main>
+<script>
+function clean(v){return typeof v==="string"?v.trim():"";}
+
+function makePrompt(x){
+ const goal=clean(x.goal),output=clean(x.output),context=clean(x.context),constraints=clean(x.constraints),verification=clean(x.verification);
+ if(!goal||!output)return {ok:false,error:"目的と成果物を入力してください。"};
+ return {ok:true,text:["## 目的",goal,"## 背景・入力",context||"未指定。必要な情報が不足している場合は確認する。","## 制約",constraints||"未指定。","## 成果物",output,"## 検証",verification||"目的と制約を照合し、不明点・未検証事項を明示する。","## 実行範囲","外部送信・公開・課金等を実行する権限はこのテンプレートから付与されない。"].join("\n")};
+}
+
+function makeCareer(x){
+ const facts=clean(x.facts),role=clean(x.role),strength=clean(x.strength);
+ if(!facts)return {ok:false,error:"本人が確認した経験を1件以上入力してください。"};
+ return {ok:true,text:["【自己PRの下書き・記入用テンプレート】","希望職種："+(role||"未入力"),"強み："+(strength||"未確認（本人が追記）"),"本人申告の経験：",facts,"","私は、上記の経験を通じて［身につけた強み］を培いました。","具体的には、［自分が担当した行動］に取り組み、［実際の結果］を得ました。","この経験を、［希望職種での活かし方］につなげたいと考えています。","","確認する項目：担当した行動・成果・数値・応募先との関連。未確認の内容は補わない。","※ AI生成ではありません。内定や選考結果を保証しません。"].join("\n")};
+}
+
+function checks(){
+ const p={goal:"要約",output:"箇条書き",context:"会議メモ",constraints:"日本語\n外部送信禁止",verification:"原文と照合"};
+ const c={facts:"大学で資料を作成した",role:"営業",strength:""};
+ const rows=[
+ ["P01",makePrompt(p).ok===true],
+ ["P02",makePrompt({...p,goal:" "}).ok===false],
+ ["P03",makePrompt({...p,output:""}).ok===false],
+ ["P04",makePrompt(p).text.includes(p.constraints)],
+ ["P05",makePrompt({...p,context:""}).text.includes("未指定")],
+ ["P06",makePrompt({...p,verification:""}).text.includes("未検証事項")],
+ ["P07",makePrompt({...p,goal:"<img src=x onerror=alert(1)>"}).text.includes("<img src=x onerror=alert(1)>")],
+ ["C01",makeCareer(c).ok===true],
+ ["C02",makeCareer({...c,facts:" "}).ok===false],
+ ["C03",makeCareer(c).text.includes(c.facts)],
+ ["C04",makeCareer(c).text.includes("未確認（本人が追記）")],
+ ["C05",makeCareer({...c,role:""}).text.includes("未入力")],
+ ["C06",makeCareer(c).text.includes("［実際の結果］")],
+ ["C07",makeCareer(c).text.includes("保証しません")]
+ ];
+ return {total:rows.length,passed:rows.filter(x=>x[1]).length,failed:rows.filter(x=>!x[1]).map(x=>x[0])};
+}
+const byId=id=>document.getElementById(id);
+const read=ids=>Object.fromEntries(ids.map(id=>[id,byId(id).value]));
+function show(which){for(const [name,tab] of [["prompt","pTab"],["career","cTab"]]){const active=name===which;byId(name).hidden=!active;byId(tab).setAttribute("aria-pressed",String(active));}}
+byId("pTab").addEventListener("click",()=>show("prompt"));byId("cTab").addEventListener("click",()=>show("career"));
+const pIds=["goal","context","constraints","output","verification"],cIds=["facts","role","strength"];
+const draftRecords=new Map();
+function updateDraftState(ids,out,state){
+ const value=byId(out).value,record=draftRecords.get(out);
+ const changed=record&&record.inputs!==JSON.stringify(read(ids));
+ byId(state).textContent=!value?"下書きなし":!record?"手動入力の下書き（未生成）":changed?"入力が変更されました。下書きは未更新です。":value!==record.text?"手動編集済みの下書き":"現在の入力から作成した下書き";
+}
+function build(ids,fn,out,status,state){
+ const input=read(ids),r=fn(input);
+ if(r.ok){byId(out).value=r.text;draftRecords.set(out,{inputs:JSON.stringify(input),text:r.text});}
+ byId(status).textContent=r.ok?"テンプレートを作成しました。":r.error+(byId(out).value?" 既存の下書きは保持しました。":"");
+ updateDraftState(ids,out,state);
+}
+function reset(ids,out,status,state){for(const id of [...ids,out])byId(id).value="";draftRecords.delete(out);byId(status).textContent="入力と下書きを消去しました。";updateDraftState(ids,out,state);}
+for(const [ids,out,state] of [[pIds,"pOut","pDraftState"],[cIds,"cOut","cDraftState"]])for(const id of [...ids,out])byId(id).addEventListener("input",()=>updateDraftState(ids,out,state));
+byId("pBuild").addEventListener("click",()=>build(pIds,makePrompt,"pOut","pStatus","pDraftState"));
+byId("cBuild").addEventListener("click",()=>build(cIds,makeCareer,"cOut","cStatus","cDraftState"));
+byId("pReset").addEventListener("click",()=>reset(pIds,"pOut","pStatus","pDraftState"));byId("cReset").addEventListener("click",()=>reset(cIds,"cOut","cStatus","cDraftState"));
+for(const [btn,out,status] of [["pSelect","pOut","pStatus"],["cSelect","cOut","cStatus"]])byId(btn).addEventListener("click",()=>{byId(out).focus();byId(out).select();byId(status).textContent="選択しました。端末のコピー操作を使用してください。";});
+byId("selftest").addEventListener("click",()=>{const r=checks();byId("testResult").textContent=r.passed+"/"+r.total+" 合格（参照ロジックのみ）";});
+</script></body></html>

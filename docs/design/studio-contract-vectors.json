@@ -1,0 +1,353 @@
+[
+  {
+    "id": "A01",
+    "schema": "JobRequest",
+    "value": {
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "free",
+      "input": {
+        "goal": "要約",
+        "output": "箇条書き"
+      }
+    },
+    "expected": true
+  },
+  {
+    "id": "A02",
+    "schema": "JobRequest",
+    "value": {
+      "service": "career",
+      "operation": "draft_self_pr",
+      "requestedMode": "free",
+      "input": {
+        "facts": "大学で資料を作成した"
+      }
+    },
+    "expected": true
+  },
+  {
+    "id": "A03",
+    "schema": "JobRequest",
+    "value": {
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "free",
+      "input": {
+        "goal": "要約",
+        "output": "箇条書き"
+      },
+      "tenantId": "other"
+    },
+    "expected": false
+  },
+  {
+    "id": "A04",
+    "schema": "JobRequest",
+    "value": {
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "free",
+      "input": {
+        "goal": "要約",
+        "output": "箇条書き"
+      },
+      "provider": "fake"
+    },
+    "expected": false
+  },
+  {
+    "id": "A05",
+    "schema": "JobRequest",
+    "value": {
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "free",
+      "input": {
+        "goal": "要約",
+        "output": "箇条書き"
+      },
+      "cost": 0
+    },
+    "expected": false
+  },
+  {
+    "id": "A06",
+    "schema": "JobRequest",
+    "value": {
+      "service": "prompt",
+      "operation": "draft_self_pr",
+      "requestedMode": "free",
+      "input": {
+        "goal": "要約",
+        "output": "箇条書き"
+      }
+    },
+    "expected": false
+  },
+  {
+    "id": "A07",
+    "schema": "JobRequest",
+    "value": {
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "free",
+      "input": {
+        "goal": "要約"
+      }
+    },
+    "expected": false
+  },
+  {
+    "id": "A08",
+    "schema": "JobRequest",
+    "value": {
+      "service": "career",
+      "operation": "draft_self_pr",
+      "requestedMode": "free",
+      "input": {
+        "facts": ""
+      }
+    },
+    "expected": false
+  },
+  {
+    "id": "A09",
+    "schema": "JobRequest",
+    "value": {
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "automatic",
+      "input": {
+        "goal": "要約",
+        "output": "箇条書き"
+      }
+    },
+    "expected": false
+  },
+  {
+    "id": "A10",
+    "schema": "JobRequest",
+    "value": {
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "free",
+      "input": {
+        "goal": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "output": "箇条書き"
+      }
+    },
+    "expected": false
+  },
+  {
+    "id": "A11",
+    "schema": "Job",
+    "value": {
+      "id": "test-job",
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "free",
+      "createdAt": "2026-12-15T09:00:00Z",
+      "status": "QUEUED"
+    },
+    "expected": true
+  },
+  {
+    "id": "A12",
+    "schema": "Job",
+    "value": {
+      "id": "test-job",
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "free",
+      "createdAt": "2026-12-15T09:00:00Z",
+      "status": "SUCCEEDED",
+      "output": {
+        "text": "test",
+        "executionKind": "DETERMINISTIC_TEMPLATE",
+        "evaluationStatus": "NOT_EVALUATED"
+      }
+    },
+    "expected": true
+  },
+  {
+    "id": "A13",
+    "schema": "Job",
+    "value": {
+      "id": "test-job",
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "free",
+      "createdAt": "2026-12-15T09:00:00Z",
+      "status": "OUTCOME_UNKNOWN"
+    },
+    "expected": true
+  },
+  {
+    "id": "A14",
+    "schema": "Job",
+    "value": {
+      "id": "test-job",
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "free",
+      "createdAt": "2026-12-15T09:00:00Z",
+      "status": "SUCCEEDED"
+    },
+    "expected": false
+  },
+  {
+    "id": "A15",
+    "schema": "Job",
+    "value": {
+      "id": "test-job",
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "free",
+      "createdAt": "2026-12-15T09:00:00Z",
+      "status": "QUEUED",
+      "output": {
+        "text": "test",
+        "executionKind": "DETERMINISTIC_TEMPLATE",
+        "evaluationStatus": "NOT_EVALUATED"
+      }
+    },
+    "expected": false
+  },
+  {
+    "id": "A16",
+    "schema": "Job",
+    "value": {
+      "id": "test-job",
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "free",
+      "createdAt": "2026-12-15T09:00:00Z",
+      "status": "SUCCEEDED",
+      "output": {
+        "text": "test",
+        "executionKind": "DETERMINISTIC_TEMPLATE",
+        "evaluationStatus": "NOT_EVALUATED",
+        "score": 99
+      }
+    },
+    "expected": false
+  },
+  {
+    "id": "A17",
+    "schema": "Job",
+    "value": {
+      "id": "test-job",
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "free",
+      "createdAt": "2026-12-15T09:00:00Z",
+      "status": "FAILED",
+      "failureCode": "EXECUTION_FAILED"
+    },
+    "expected": true
+  },
+  {
+    "id": "A18",
+    "schema": "Job",
+    "value": {
+      "id": "test-job",
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "free",
+      "createdAt": "2026-12-15T09:00:00Z",
+      "status": "FAILED"
+    },
+    "expected": false
+  },
+  {
+    "id": "A19",
+    "schema": "Entitlements",
+    "value": {
+      "services": [
+        "prompt",
+        "career"
+      ],
+      "remainingUnits": 1,
+      "paidEnabled": false,
+      "freeCapacityStatus": "AVAILABLE",
+      "asOf": "2026-12-15T09:00:00Z"
+    },
+    "expected": true
+  },
+  {
+    "id": "A20",
+    "schema": "Entitlements",
+    "value": {
+      "services": [
+        "prompt",
+        "career"
+      ],
+      "remainingUnits": -1,
+      "paidEnabled": false,
+      "freeCapacityStatus": "AVAILABLE",
+      "asOf": "2026-12-15T09:00:00Z"
+    },
+    "expected": false
+  },
+  {
+    "id": "A21",
+    "schema": "Entitlements",
+    "value": {
+      "services": [
+        "prompt",
+        "career"
+      ],
+      "remainingUnits": 1,
+      "paidEnabled": "false",
+      "freeCapacityStatus": "AVAILABLE",
+      "asOf": "2026-12-15T09:00:00Z"
+    },
+    "expected": false
+  },
+  {
+    "id": "A22",
+    "schema": "Entitlements",
+    "value": {
+      "services": [
+        "prompt",
+        "prompt"
+      ],
+      "remainingUnits": 1,
+      "paidEnabled": false,
+      "freeCapacityStatus": "AVAILABLE",
+      "asOf": "2026-12-15T09:00:00Z"
+    },
+    "expected": false
+  },
+  {
+    "id": "A23",
+    "schema": "JobRequest",
+    "value": {
+      "service": "prompt",
+      "operation": "compose_prompt",
+      "requestedMode": "paid",
+      "input": {
+        "goal": "要約",
+        "output": "箇条書き"
+      }
+    },
+    "expected": true
+  },
+  {
+    "id": "A24",
+    "schema": "JobRequest",
+    "value": {
+      "service": "career",
+      "operation": "draft_self_pr",
+      "requestedMode": "free",
+      "input": {
+        "facts": "大学で資料を作成した",
+        "confirmedFacts": [
+          "extra"
+        ]
+      }
+    },
+    "expected": false
+  }
+]
