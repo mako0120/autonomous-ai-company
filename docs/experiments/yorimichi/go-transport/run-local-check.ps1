@@ -1,5 +1,7 @@
 # Windows PowerShell 5.1+. Local-only test; no installation or deployment.
+param([ValidateRange(0,5000)][int]$LoadClients = 0, [ValidateRange(1,1080)][int]$LoadRounds = 6)
 $ErrorActionPreference = 'Stop'
+if ($LoadClients -ne 0 -and ($LoadClients -lt 4 -or ($LoadClients % 2) -ne 0)) { throw 'LoadClients must be an even integer from 4 to 5000, or 0 to skip' }
 function Invoke-Checked([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments
     if ($LASTEXITCODE -ne 0) { throw "$Program exited with code $LASTEXITCODE" }
@@ -8,6 +10,9 @@ $proc = $null
 $logs = Join-Path ([IO.Path]::GetTempPath()) ('yorimichi-check-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $logs | Out-Null
 $originalPath = $env:Path
+$oldCapacity = $env:YORIMICHI_CAPACITY
+$oldClients = $env:YORIMICHI_LOAD_CLIENTS
+$oldRounds = $env:YORIMICHI_LOAD_ROUNDS
 Push-Location $PSScriptRoot
 try {
     if (!(Get-Command go -ErrorAction SilentlyContinue)) {
@@ -25,11 +30,13 @@ try {
     Push-Location (Join-Path $PSScriptRoot '..\go-core')
     try { Invoke-Checked go @('test','-count=1','./...') } finally { Pop-Location }
     Invoke-Checked node @('test-chat-client.mjs')
+    Invoke-Checked node @('test-ws-load-plan.mjs')
     Invoke-Checked go @('mod','tidy')
     Invoke-Checked go @('mod','verify')
     Invoke-Checked go @('test','-count=1','./...')
     $exe = Join-Path $logs 'yorimichi-local.exe'
     Invoke-Checked go @('build','-o',$exe,'.')
+    $env:YORIMICHI_CAPACITY = [string][Math]::Max(256,$LoadClients)
     $proc = Start-Process -FilePath $exe -PassThru -RedirectStandardOutput (Join-Path $logs 'stdout.log') -RedirectStandardError (Join-Path $logs 'stderr.log')
     $ready = $false
     for ($i = 0; $i -lt 60; $i++) {
@@ -43,6 +50,11 @@ try {
     }
     if (!$ready) { throw 'Local server health check failed' }
     Invoke-Checked node @('test-websocket.mjs')
+    if ($LoadClients -gt 0) {
+        $env:YORIMICHI_LOAD_CLIENTS = [string]$LoadClients
+        $env:YORIMICHI_LOAD_ROUNDS = [string]$LoadRounds
+        Invoke-Checked node @('test-ws-load.mjs')
+    }
     Write-Output 'YORIMICHI_LOCAL_CHECK_PASS'
 } finally {
     if ($null -ne $proc) {
@@ -51,6 +63,9 @@ try {
         $proc.Dispose()
     }
     $env:Path = $originalPath
+    $env:YORIMICHI_CAPACITY = $oldCapacity
+    $env:YORIMICHI_LOAD_CLIENTS = $oldClients
+    $env:YORIMICHI_LOAD_ROUNDS = $oldRounds
     Pop-Location
     Write-Output "Local test logs: $logs"
 }
