@@ -47,6 +47,8 @@ async def main():
                     await release.wait()
                 await route.continue_()
             await p.route("**/action", delay_status)
+            # A peer change wakes the SSE notification path; the fallback poll also works.
+            await q.locator("#photoConsent").check()
             await asyncio.wait_for(entered.wait(), timeout=8)
             await p.locator("#text").fill("こんにちは")
             await p.locator("#send").click()
@@ -56,6 +58,22 @@ async def main():
             await q.locator("#text").fill("こんばんは")
             await q.locator("#send").click()
             await expect(p.locator("#log")).to_contain_text("こんばんは")
+            await p.locator("#photoConsent").check()
+            await expect(p.locator("#attach")).to_be_enabled()
+            await expect(q.locator("#attach")).to_be_enabled()
+            # Local synthetic PNG; no private photograph or external service.
+            import base64
+            png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jK1sAAAAASUVORK5CYII=")
+            p.once("dialog", lambda dialog: dialog.accept())
+            await p.locator("#photoFile").set_input_files({"name":"synthetic.png","mimeType":"image/png","buffer":png})
+            reveal = q.get_by_role("button", name="写真を表示（任意）", exact=True)
+            await expect(reveal).to_be_visible(timeout=10000)
+            await expect(q.locator("#log img")).to_have_count(0)
+            await reveal.click()
+            await expect(q.locator("#log img")).to_have_count(1)
+            await q.locator("#photoConsent").uncheck()
+            await expect(p.locator("#log img")).to_have_count(0)
+            await expect(q.locator("#log img")).to_have_count(0)
             for page in (p, q):
                 await page.locator("#shareSettings summary").click()
                 await page.locator("#shareOpt").check()
@@ -76,7 +94,7 @@ async def main():
             await expect(q.locator("#status")).to_have_text("会話していません")
             await expect(q.locator("#sharePanel")).to_be_hidden()
             await browser.close()
-        print("PASS: two independent browser contexts, live presence, send during poll, consent/revocation, exit cleanup")
+        print("PASS: two independent browser contexts, live presence, send during notification refresh, photo and share consent/revocation, exit cleanup")
     finally:
         proc.terminate()
         try:
