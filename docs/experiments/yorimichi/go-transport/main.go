@@ -29,6 +29,18 @@ func main() {
   cleanup:=func(){if err:=hub.Disconnect(id);err!=nil{log.Print("session cleanup failed")}}
   context.AfterFunc(client.Context(),cleanup)
   client.OnDisconnect(func(_ centrifuge.DisconnectEvent){cleanup()})
+  notices,err:=hub.Watch(id);if err!=nil{cleanup();client.Disconnect(centrifuge.DisconnectServerError);return}
+  go func(){
+   for {
+    select {
+    case <-client.Context().Done():return
+    case _,ok:=<-notices:
+     if !ok||client.Context().Err()!=nil{return}
+     // A hint is not a payload. Pull the latest authorized state over RPC.
+     if err:=client.Send([]byte(`{"changed":true}`));err!=nil{cleanup();client.Disconnect(centrifuge.DisconnectServerError);return}
+    }
+   }
+  }()
   client.OnSubscribe(func(_ centrifuge.SubscribeEvent,cb centrifuge.SubscribeCallback){cb(centrifuge.SubscribeReply{},centrifuge.ErrorPermissionDenied)})
   client.OnPublish(func(_ centrifuge.PublishEvent,cb centrifuge.PublishCallback){cb(centrifuge.PublishReply{},centrifuge.ErrorPermissionDenied)})
   var mu sync.Mutex

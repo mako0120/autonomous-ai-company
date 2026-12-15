@@ -46,6 +46,7 @@ type member struct {
  offered uint64
  lastSend time.Time
  lastJoin time.Time
+ notice chan struct{}
 }
 type Hub struct {
  mu sync.Mutex
@@ -75,7 +76,7 @@ func (h *Hub) Connect() (string,error) {
  if len(h.members)>=h.capacity{return "",ErrLimit}
  id,err:=nonce();if err!=nil{return "",err}
  if h.members[id]!=nil{return "",ErrDenied}
- h.members[id]=&member{id:id,state:State{Phase:"idle"}}
+ h.members[id]=&member{id:id,state:State{Phase:"idle"},notice:make(chan struct{},1)}
  return id,nil
 }
 func (h *Hub) clear(m *member) {
@@ -87,16 +88,16 @@ func (h *Hub) leave(m *member) error {
   p:=m.peer
   if err:=h.engine.Close(m.handle);err!=nil{return err}
   h.free=append(h.free,m.handle.Slot)
-  h.clear(p)
+  h.clear(p);signal(p)
  }
- h.clear(m)
+ h.clear(m);signal(m)
  return nil
 }
 func (h *Hub) Disconnect(id string) error {
  h.mu.Lock();defer h.mu.Unlock()
  m:=h.members[id];if m==nil{return nil}
  if err:=h.leave(m);err!=nil{return err}
- delete(h.members,id);return nil
+ close(m.notice);delete(h.members,id);return nil
 }
 // Call is serialized with disconnect and room reuse; no network I/O under the lock.
 func (h *Hub) Call(id,method string,q Request) (Result,error) {
@@ -115,11 +116,11 @@ func (h *Hub) Call(id,method string,q Request) (Result,error) {
    handles,err:=h.engine.Open(slot);if err!=nil{return Result{},err}
    h.free=h.free[:len(h.free)-1];h.waiting.Remove(first);p.queued=nil
    m.state=State{Phase:"matched",Scope:scope};p.state=m.state
-   m.handle=handles[1];p.handle=handles[0];m.peer=p;p.peer=m
+   m.handle=handles[1];p.handle=handles[0];m.peer=p;p.peer=m;signal(p)
   } else {
    m.state=State{Phase:"waiting",Scope:scope};m.queued=h.waiting.PushBack(m)
   }
-  m.lastJoin=now;return out(),nil
+  m.lastJoin=now;signal(m);return out(),nil
  }
  if q.Scope==""||q.Scope!=m.state.Scope{return Result{},ErrDenied}
  if method=="leave" {if err:=h.leave(m);err!=nil{return Result{},err};return out(),nil}
@@ -128,7 +129,7 @@ func (h *Hub) Call(id,method string,q Request) (Result,error) {
  case "send":
   now:=h.now();if !m.lastSend.IsZero()&&now.Sub(m.lastSend)<800*time.Millisecond{return Result{},ErrRate}
   if _,err:=h.engine.Send(m.handle,q.Text);err!=nil{return Result{},err}
-  m.lastSend=now;return out(),nil
+  m.lastSend=now;signal(m);signal(m.peer);return out(),nil
  case "read":
   if q.After>m.offered{return Result{},ErrDenied}
   entries,through,reset,err:=h.engine.Read(m.handle,q.After,nil);if err!=nil{return Result{},err}

@@ -8,12 +8,13 @@ function check(v) { assert.ok(v); checks++; }
 class Peer {
   constructor() {
     this.ws = new WebSocket(endpoint);
-    this.pending = new Map(); this.seq = 0;
+    this.pending = new Map(); this.seq = 0; this.notices = 0;
     clients.push(this);
     this.ws.addEventListener('message', ({data}) => {
       for (const line of String(data).split('\n').filter(Boolean)) {
         const reply = JSON.parse(line);
         if (Object.keys(reply).length === 0) { this.ws.send('{}'); continue; }
+        if (reply.push?.message?.data?.changed === true) { this.notices++; continue; }
         const item = this.pending.get(reply.id);
         if (!item) continue;
         this.pending.delete(reply.id); clearTimeout(item.timer);
@@ -46,6 +47,10 @@ class Peer {
   async rpc(method,data={}) { return (await this.command({rpc:{method,data}})).rpc.data; }
   close() { if(this.ws.readyState<2)this.ws.close(); }
 }
+async function until(fn) {
+  for(let i=0;i<100;i++) { if(fn())return; await sleep(50); }
+  throw new Error('notice timeout');
+}
 async function denied(promise) { await assert.rejects(promise,/protocol:103/); checks++; }
 try {
   const health=await fetch('http://127.0.0.1:8796/health',{signal:AbortSignal.timeout(5000)});
@@ -61,7 +66,14 @@ try {
   await denied(c.rpc('send',{scope:ab,text:'forged'}));
   await denied(a.command({subscribe:{channel:'other'}}));
   await denied(a.command({publish:{channel:'other',data:{text:'forged'}}}));
+  // Match hints must arrive before testing a separate send hint.
+  await until(()=>a.notices>=1 && b.notices>=1 && c.notices>=1 && d.notices>=1);
+  await sleep(300);
+  const before=[a,b,c,d].map(p=>p.notices);
   await a.rpc('send',{scope:ab,text:'日本語テスト'});
+  await until(()=>a.notices>before[0] && b.notices>before[1]);
+  await sleep(200);
+  check(c.notices===before[2] && d.notices===before[3]);
   await denied(b.rpc('ack',{scope:ab,through:1}));
   await denied(b.rpc('read',{scope:ab,after:1}));
   const message=await b.rpc('read',{scope:ab});
@@ -71,7 +83,9 @@ try {
   await a.rpc('leave',{scope:ab});
   await denied(b.rpc('read',{scope:ab}));
   check((await b.rpc('status')).state.phase==='idle');
+  const beforeClose=d.notices;
   c.close();
+  await until(()=>d.notices>beforeClose);
   let cleared=false;
   for(let i=0;i<20;i++) { if((await d.rpc('status')).state.phase==='idle'){cleared=true;break;} await sleep(100); }
   check(cleared);
