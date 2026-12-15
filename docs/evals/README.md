@@ -1,0 +1,6 @@
+# Executable reference checks
+Run `node docs/evals/run-financial-gate.mjs` from the repository root (no package install or external requests). The script checks the 20 existing synthetic cases and 14 additional malformed-input, tenant, deficit and integer-boundary cases. The same decision and suite functions were executed in the ChatGPT tool runtime before commit: 34/34 passed. Node CLI invocation and GitHub Actions are not yet verified. 8 concurrency/failure sequences remain unexecuted.
+
+The additional checks intentionally fail closed on negative available cash even for a zero-estimate paid-mode request, and use BigInt for intermediate accounting arithmetic. All supplied numeric fields must be nonnegative safe integers. The reference accepts only explicit booleans, never string truthiness. This refines the prior reference, not the agreed product API. Duplicate replay presumes authenticated tenant and canonical request identity established upstream; conflicting-body detection requires the actual implementation. This is not an authorization service or atomic ledger.
+
+Issue #3 implementer: map the expected codes to the agreed API and run tests against the actual implementation, including atomic reservation, dispatch and reconciliation. No production or CI claim until observed evidence. Independent review remains required.
