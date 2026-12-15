@@ -46,3 +46,6 @@ See DELIVERY_EVIDENCE.md. Text retention now waits for recipient render ACK befo
 
 ## Three-hour workload
 See ENDURANCE_EVIDENCE.md: optional text deltas and compact ACK, 1000 rooms over 3h virtual + 50000 rooms over 1min virtual. Full 108M operation/real network test not done. Current capacity unchanged.
+
+## No metered provider: local process fleet
+See FLEET_EVIDENCE.md. Optional native Node local-fleet.mjs, default 4 independent 1000-session workers, bounded restart and partial-aware presence. 1000 real routing cycles using synthetic worker fixture; actual full chat fleet not yet exercised. Matching within each shard only. Existing hardware required; no free-tier dependency or additional paid service; no unlimited physical capacity or perpetual zero-cost guarantee.

@@ -38,7 +38,7 @@ function makeRequestLane({context,pause=()=>new Promise(r=>setTimeout(r,20)),lim
 }
 const lane=makeRequestLane({context:()=>({token,roomId,epoch,exiting}),onFull:()=>{$("error").textContent="処理が混み合っています。少し待って再操作してください。";}});
 let presenceSeen=0,presenceBusy=false;
-function showPresence(n){if(!Number.isSafeInteger(n)||n<0)return;presenceSeen=Date.now();$("presence").dataset.live="true";$("onlineCount").textContent=n.toLocaleString("ja-JP")+"人接続中";}
+function showPresence(n){if(!Number.isSafeInteger(n)||n<0)return;presenceSeen=Date.now();$("presence").dataset.live="true";$("onlineCount").textContent=n.toLocaleString("ja-JP")+"人接続中"+(location.port!=="8794"?"（この区画）":"");}
 function unavailablePresence(){presenceSeen=0;$("presence").dataset.live="false";$("onlineCount").textContent="接続数確認不可";}
 async function refreshPresence(){if(presenceBusy)return;presenceBusy=true;try{const r=await fetch("/presence",{cache:"no-store",signal:AbortSignal.timeout(5000)});if(!r.ok)throw Error("presence");const data=await r.json();if(!Number.isSafeInteger(data.onlineSessions)||data.onlineSessions<0)throw Error("invalid presence");showPresence(data.onlineSessions);}catch{unavailablePresence();}finally{presenceBusy=false;}}
 refreshPresence();setInterval(()=>{if(Date.now()-presenceSeen>15000)unavailablePresence();if(!token||state==="unknown")refreshPresence();},10000);

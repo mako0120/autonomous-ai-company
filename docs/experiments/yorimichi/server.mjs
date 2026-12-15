@@ -113,10 +113,14 @@ else if(process.argv.includes("--test")){
  const chat=makeChat({id:randomUUID,choose:randomInt,limit:config.sessions,onChange:tokens=>push?.notify(tokens)});
  push=createPush({status:token=>chat.touch(token),maxStreams:config.streams});
  const html=readFileSync(new URL("./index.html",import.meta.url));
- const origin="http://127.0.0.1:8794";
+ const portText=process.env.YORIMICHI_PORT??"8794";
+ if(!/^[1-9][0-9]{3,4}$/.test(portText)||Number(portText)<1024||Number(portText)>65535)throw Error("Invalid local port");
+ const port=Number(portText),origin="http://127.0.0.1:"+port;
+ const supervised=process.env.YORIMICHI_SUPERVISED==="1";
+ if(supervised){if(typeof process.send!=="function")throw Error("Missing supervisor IPC");process.on("disconnect",()=>process.exit(0));}
  const server=createServer(async(req,res)=>{
   const send=(status,body,type="application/json")=>{const data=type==="application/json"?JSON.stringify(body):body;res.writeHead(status,{"Content-Type":type+"; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"});res.end(data);};
-  if(req.headers.host!=="127.0.0.1:8794")return send(403,{error:"HOST"});
+  if(req.headers.host!=="127.0.0.1:"+port)return send(403,{error:"HOST"});
   if(req.method==="GET"&&req.url==="/")return send(200,html,"text/html");
   if(req.method==="GET"&&req.url==="/presence")return send(200,{onlineSessions:chat.stats().sessions});
   if(req.method==="GET"&&req.url==="/events"){if(req.headers.origin&&req.headers.origin!==origin)return send(403,{error:"ORIGIN"});const auth=/^Bearer ([0-9a-f-]{36})$/.exec(req.headers.authorization??"");if(!push.attach(auth?.[1],res))return send(403,{error:"STREAM_UNAVAILABLE"});return;}
@@ -136,5 +140,5 @@ else if(process.argv.includes("--test")){
  server.requestTimeout=5000;server.headersTimeout=5000;server.maxConnections=config.sockets;
  const cleanup=setInterval(()=>chat.stats(),5000);cleanup.unref();
  server.on("close",()=>push.stop());
- server.listen(8794,config.bind,()=>console.log("Local experiment: "+origin+" | sessions="+config.sessions+" streams="+config.streams+" sockets="+config.sockets));
+ server.listen(port,config.bind,()=>{console.log("Local experiment: "+origin+" | sessions="+config.sessions+" streams="+config.streams+" sockets="+config.sockets);if(supervised)process.send({type:"ready",port,sessions:config.sessions});});
 }
