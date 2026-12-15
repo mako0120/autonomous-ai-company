@@ -11,14 +11,14 @@
 <label for="constraints">制約・禁止事項</label><textarea id="constraints" maxlength="4000" placeholder="日本語で回答／外部送信禁止"></textarea>
 <label for="output">成果物（必須）</label><input id="output" maxlength="1000" placeholder="例：箇条書きの要約">
 <label for="verification">検証方法</label><textarea id="verification" maxlength="2000"></textarea>
-<div class="actions"><button type="button" class="primary" id="pBuild">組み立てる</button><button type="button" id="pReset">入力を消去</button></div><p role="status" class="status" id="pStatus"></p>
-</div><div><h3><label for="pOut">編集可能な下書き</label></h3><p class="help">品質スコア：未評価。目的・制約が保持されているか確認してください。</p><textarea class="out" id="pOut" spellcheck="false"></textarea><button type="button" id="pSelect">コピー用に選択</button></div></div></section>
+<div class="actions"><button type="button" class="primary" id="pBuild">組み立てる・下書きを更新</button><button type="button" id="pReset">入力を消去</button></div><p role="status" class="status" id="pStatus"></p>
+</div><div><h3><label for="pOut">編集可能な下書き</label></h3><p class="help">品質スコア：未評価。目的・制約が保持されているか確認してください。</p><p class="help" id="pDraftState" role="status">下書きなし</p><textarea class="out" id="pOut" aria-describedby="pDraftState" spellcheck="false"></textarea><button type="button" id="pSelect">コピー用に選択</button></div></div></section>
 <section class="panel" id="career" hidden><h2>自己PRの準備</h2><div class="layout"><div>
 <label for="facts">本人が確認した経験（必須）</label><textarea id="facts" maxlength="4000" placeholder="例：大学のグループ課題で発表資料を作成した"></textarea>
 <label for="role">希望職種</label><input id="role" maxlength="300">
 <label for="strength">本人が確認した強み</label><input id="strength" maxlength="300">
-<p class="help">成果・数値・資格を自動で作り足しません。未入力箇所は記入欄として残します。</p><div class="actions"><button type="button" class="primary" id="cBuild">下書きを組み立てる</button><button type="button" id="cReset">入力を消去</button></div><p role="status" class="status" id="cStatus"></p>
-</div><div><h3><label for="cOut">編集可能な下書き</label></h3><p class="help">本人確認が必要なテンプレートです。内定予測ではありません。</p><textarea class="out" id="cOut" spellcheck="false"></textarea><button type="button" id="cSelect">コピー用に選択</button></div></div></section>
+<p class="help">成果・数値・資格を自動で作り足しません。未入力箇所は記入欄として残します。</p><div class="actions"><button type="button" class="primary" id="cBuild">組み立てる・下書きを更新</button><button type="button" id="cReset">入力を消去</button></div><p role="status" class="status" id="cStatus"></p>
+</div><div><h3><label for="cOut">編集可能な下書き</label></h3><p class="help">本人確認が必要なテンプレートです。内定予測ではありません。</p><p class="help" id="cDraftState" role="status">下書きなし</p><textarea class="out" id="cOut" aria-describedby="cDraftState" spellcheck="false"></textarea><button type="button" id="cSelect">コピー用に選択</button></div></div></section>
 <footer><button type="button" id="selftest">参照ロジックの自己テスト</button> <span role="status" id="testResult"></span><p>本番サービスではありません。履歴書PDF、認証、企業研究、実AI、品質評価は未実装です。</p></footer></main>
 <script>
 function clean(v){return typeof v==="string"?v.trim():"";}
@@ -61,11 +61,23 @@ const read=ids=>Object.fromEntries(ids.map(id=>[id,byId(id).value]));
 function show(which){for(const [name,tab] of [["prompt","pTab"],["career","cTab"]]){const active=name===which;byId(name).hidden=!active;byId(tab).setAttribute("aria-pressed",String(active));}}
 byId("pTab").addEventListener("click",()=>show("prompt"));byId("cTab").addEventListener("click",()=>show("career"));
 const pIds=["goal","context","constraints","output","verification"],cIds=["facts","role","strength"];
-function build(ids,fn,out,status){const r=fn(read(ids));byId(out).value=r.ok?r.text:"";byId(status).textContent=r.ok?"テンプレートを作成しました。":r.error;}
-function reset(ids,out,status){for(const id of [...ids,out])byId(id).value="";byId(status).textContent="入力と下書きを消去しました。";}
-byId("pBuild").addEventListener("click",()=>build(pIds,makePrompt,"pOut","pStatus"));
-byId("cBuild").addEventListener("click",()=>build(cIds,makeCareer,"cOut","cStatus"));
-byId("pReset").addEventListener("click",()=>reset(pIds,"pOut","pStatus"));byId("cReset").addEventListener("click",()=>reset(cIds,"cOut","cStatus"));
+const draftRecords=new Map();
+function updateDraftState(ids,out,state){
+ const value=byId(out).value,record=draftRecords.get(out);
+ const changed=record&&record.inputs!==JSON.stringify(read(ids));
+ byId(state).textContent=!value?"下書きなし":!record?"手動入力の下書き（未生成）":changed?"入力が変更されました。下書きは未更新です。":value!==record.text?"手動編集済みの下書き":"現在の入力から作成した下書き";
+}
+function build(ids,fn,out,status,state){
+ const input=read(ids),r=fn(input);
+ if(r.ok){byId(out).value=r.text;draftRecords.set(out,{inputs:JSON.stringify(input),text:r.text});}
+ byId(status).textContent=r.ok?"テンプレートを作成しました。":r.error+(byId(out).value?" 既存の下書きは保持しました。":"");
+ updateDraftState(ids,out,state);
+}
+function reset(ids,out,status,state){for(const id of [...ids,out])byId(id).value="";draftRecords.delete(out);byId(status).textContent="入力と下書きを消去しました。";updateDraftState(ids,out,state);}
+for(const [ids,out,state] of [[pIds,"pOut","pDraftState"],[cIds,"cOut","cDraftState"]])for(const id of [...ids,out])byId(id).addEventListener("input",()=>updateDraftState(ids,out,state));
+byId("pBuild").addEventListener("click",()=>build(pIds,makePrompt,"pOut","pStatus","pDraftState"));
+byId("cBuild").addEventListener("click",()=>build(cIds,makeCareer,"cOut","cStatus","cDraftState"));
+byId("pReset").addEventListener("click",()=>reset(pIds,"pOut","pStatus","pDraftState"));byId("cReset").addEventListener("click",()=>reset(cIds,"cOut","cStatus","cDraftState"));
 for(const [btn,out,status] of [["pSelect","pOut","pStatus"],["cSelect","cOut","cStatus"]])byId(btn).addEventListener("click",()=>{byId(out).focus();byId(out).select();byId(status).textContent="選択しました。端末のコピー操作を使用してください。";});
 byId("selftest").addEventListener("click",()=>{const r=checks();byId("testResult").textContent=r.passed+"/"+r.total+" 合格（参照ロジックのみ）";});
 </script></body></html>
