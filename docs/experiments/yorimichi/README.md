@@ -52,3 +52,6 @@ See FLEET_EVIDENCE.md. Optional native Node local-fleet.mjs, default 4 independe
 
 ## Actual chat fleet integration
 See FLEET_CHAT_EVIDENCE.md: 2000 simultaneous SSE streams, 1000 initial actual chat rooms, 1500 normal exit cycles, 29554 HTTP requests, 50541 checks, 0 unexpected 5xx. One real worker SIGKILL; 500 surviving rooms continued, 500 failed rooms lost and new sessions admitted after restart. Actual reconstructed source runtime with transfer checksum, placeholder HTML; not full browser or 100k sustained run. Test runner saved. No deployment or new service expense.
+
+## Live soak and total service-loss verification
+See FULL_VALIDATION_EVIDENCE.md: 4000 actual SSE connections, 2000 rooms, 60s real-time, 24000 40-character sends/ACKs, 158011 checks, no unexpected 5xx. Whole process group SIGKILL and manual cold restart verified, old rooms lost by design. Chromium navigation blocked by administrator policy; browser workflow NOT verified. Requested 100k/3h and physical host failover remain untested. No new runtime dependency, external provider or spending.
