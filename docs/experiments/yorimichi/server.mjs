@@ -8,7 +8,7 @@ function makeChat({now=()=>Date.now(),id,choose=n=>Math.floor(Math.random()*n),l
  const regions=["none","hokkaido","tohoku","kanto","chubu","kinki","chugoku","shikoku","kyushu","overseas"],tags=["food","travel","music","games","movies","study","work","sports","daily"],intents=["any","casual","hobby","study","listen"];
  const names=["そら","つき","こもれび","みず","はな","ことり"];
  const reasons=["harassment","sexual","spam","personal_info","other"];
- const ttl=45000,roomTtl=900000,reportTtl=3600000;
+ const ttl=45000,reportTtl=3600000;
  function parse(p){
   if(!p||typeof p!=="object"||Array.isArray(p)||Object.keys(p).some(k=>!["mode","region","sameRegion","language","interests","intent"].includes(k)))return null;
   const {mode,region,sameRegion,language,interests,intent}=p;
@@ -18,16 +18,16 @@ function makeChat({now=()=>Date.now(),id,choose=n=>Math.floor(Math.random()*n),l
  function compatible(a,b){const x=a.profile,y=b.profile;return a!==b&&!a.blocked.has(b.key)&&!b.blocked.has(a.key)&&(!(x.sameRegion||y.sameRegion)||(x.region!=="none"&&x.region===y.region))&&(x.language==="any"||y.language==="any"||x.language===y.language);}
  function rank(a,b){const x=a.profile,y=b.profile;return x.interests.filter(t=>y.interests.includes(t)).length*3+(x.region!=="none"&&x.region===y.region?2:0)+(x.intent!=="any"&&x.intent===y.intent?4:0);}
  function finish(u){if(!u.room){u.wait=false;return;}const room=rooms.get(u.room);if(room){for(const key of room.members){const p=users.get(key);if(p){p.room=null;p.wait=false;}}media.drop(room);rooms.delete(room.id);}u.room=null;u.wait=false;}
- function sweep(){const t=now();for(const [k,u] of users)if(t-u.seen>ttl){finish(u);users.delete(k);for(const p of users.values())p.blocked.delete(k);}for(const room of rooms.values())if(t-room.started>roomTtl){const u=users.get(room.members[0]);if(u)finish(u);}while(reports.length&&t-reports[0].at>reportTtl)reports.shift();}
+ function sweep(){const t=now();for(const [k,u] of users)if(t-u.seen>ttl){finish(u);users.delete(k);for(const p of users.values())p.blocked.delete(k);}while(reports.length&&t-reports[0].at>reportTtl)reports.shift();}
  function session(adult,profile){sweep();if(adult!==true)return {error:"AGE_REQUIRED"};const p=parse(profile);if(!p)return {error:"INVALID_PROFILE"};if(users.size>=limit)return {error:"CAPACITY"};const token=id();if(users.has(token))throw Error("token collision");users.set(token,{key:token,alias:names[choose(names.length)],profile:p,seen:now(),room:null,wait:false,blocked:new Set(),lastMessage:-Infinity,lastJoin:-Infinity});return {token};}
  function auth(token){sweep();const u=users.get(token);if(u)u.seen=now();return u;}
- function view(u){const room=rooms.get(u.room),p=room?users.get(room.members.find(k=>k!==u.key)):null;return {state:room?"matched":u.wait?"waiting":"idle",roomId:room?.id??null,alias:u.alias,peerAlias:p?.alias??null,commonInterests:p?u.profile.interests.filter(t=>p.profile.interests.includes(t)):[],messages:media.entries(room,u.key),...media.metadata(room,u.key)};}
+ function view(u){const room=rooms.get(u.room),p=room?users.get(room.members.find(k=>k!==u.key)):null;return {state:room?"matched":u.wait?"waiting":"idle",roomId:room?.id??null,alias:u.alias,peerAlias:p?.alias??null,commonInterests:p?u.profile.interests.filter(t=>p.profile.interests.includes(t)):[],messages:media.entries(room,u.key),historyTrimmed:room?.historyTrimmed??false,onlineSessions:users.size,...media.metadata(room,u.key)};}
  function join(u){if(u.room||u.wait)return view(u);if(now()-u.lastJoin<1500)return {error:"SLOW_DOWN"};u.lastJoin=now();let candidates=[...users.values()].filter(p=>p.wait&&!p.room&&compatible(u,p));if(!candidates.length){u.wait=true;return view(u);}if(u.profile.mode==="personal"){const best=Math.max(...candidates.map(p=>rank(u,p)));candidates=candidates.filter(p=>rank(u,p)===best);}const p=candidates[choose(candidates.length)],rid=id();if(rooms.has(rid))throw Error("room collision");rooms.set(rid,{id:rid,members:[u.key,p.key],messages:[],started:now()});for(const x of [u,p]){x.room=rid;x.wait=false;}return view(u);}
  function act(token,body){const u=auth(token);if(!u)return {error:"UNAUTHENTICATED"};if(!body||typeof body!=="object"||Array.isArray(body))return {error:"INVALID"};if(body.action==="status")return view(u);if(body.action==="exit"){finish(u);return view(u);}if(body.action==="profile"){if(u.room||u.wait)return {error:"ACTIVE"};const p=parse(body.profile);if(!p)return {error:"INVALID_PROFILE"};u.profile=p;return view(u);}if(body.action==="join")return join(u);const room=rooms.get(u.room);if(!room||body.roomId!==room.id)return {error:"STALE_ROOM"};
  if(body.action==="photoConsent"){if(!media.allow(room,u.key,body.enabled))return {error:"INVALID"};return view(u);}
  if(body.action==="photoGet"){const data=media.get(room,u.key,body.photoId);return data?{photo:data,roomId:room.id}:{error:"PHOTO_UNAVAILABLE"};}
- if(body.action==="photoSend"){if(now()-u.lastMessage<800)return {error:"SLOW_DOWN"};if(room.messages.length>=100)return {error:"ROOM_LIMIT"};const error=media.send(room,u.key,body.data,id());if(error)return {error};u.lastMessage=now();return view(u);}
- if(body.action==="send"){if(typeof body.text!=="string"||!body.text.trim()||[...body.text].length>500)return {error:"INVALID_TEXT"};if(now()-u.lastMessage<800)return {error:"SLOW_DOWN"};if(room.messages.length>=100)return {error:"ROOM_LIMIT"};u.lastMessage=now();room.messages.push({by:u.key,text:body.text.trim()});return view(u);}
+ if(body.action==="photoSend"){if(now()-u.lastMessage<800)return {error:"SLOW_DOWN"};const error=media.send(room,u.key,body.data,id());if(error)return {error};u.lastMessage=now();return view(u);}
+ if(body.action==="send"){if(typeof body.text!=="string"||!body.text.trim()||[...body.text].length>500)return {error:"INVALID_TEXT"};if(now()-u.lastMessage<800)return {error:"SLOW_DOWN"};u.lastMessage=now();media.appendText(room,{by:u.key,text:body.text.trim()});return view(u);}
  if(body.action==="block"||body.action==="report"){const peer=room.members.find(k=>k!==u.key);if(body.action==="report"){if(!reasons.includes(body.reason))return {error:"INVALID_REASON"};if(reports.length>=100){u.blocked.add(peer);finish(u);return {error:"REPORT_CAPACITY"};}reports.push({at:now(),reason:body.reason,roomId:room.id,evidence:room.messages.filter(m=>m.by===peer).slice(-10).map(m=>m.kind==="photo"?"[photo reference only; no image evidence]":m.text)});}u.blocked.add(peer);finish(u);return view(u);}
  return {error:"INVALID"};}
  return {session,act,stats:()=>{sweep();return {sessions:users.size,rooms:rooms.size,reports:reports.length,photoEncodedBytes:media.bytes()};}};
@@ -58,8 +58,31 @@ function runChecks(){
  t+=46000;check("expired sessions removed",a.stats().sessions===0&&a.act(x,{action:"status"}).error==="UNAUTHENTICATED");t+=3600001;check("report retention",a.stats().reports===0);
  return {total:rows.length,passed:rows.filter(x=>x.ok).length,failed:rows.filter(x=>!x.ok)};
 }
+function newChecks(makeChat){
+ let t=0,n=0;const c=makeChat({now:()=>t,id:()=>`test-${++n}`,choose:()=>0});
+ const p={mode:"random",region:"none",sameRegion:false,language:"ja",interests:[],intent:"any"};
+ const rows=[];const ck=(name,ok)=>rows.push({name,ok:!!ok});
+ ck("empty count",c.stats().sessions===0);
+ const a=c.session(true,p).token,b=c.session(true,p).token;
+ ck("two active sessions",c.stats().sessions===2);
+ c.act(a,{action:"join"});const rid=c.act(b,{action:"join"}).roomId;
+ ck("count in room view",c.act(a,{action:"status"}).onlineSessions===2);
+ c.act(a,{action:"photoConsent",roomId:rid,enabled:true});c.act(b,{action:"photoConsent",roomId:rid,enabled:true});
+ ck("photo before long chat",!c.act(a,{action:"photoSend",roomId:rid,data:"/9j/AAAA"}).error);
+ let accepted=0;
+ for(let i=0;i<1200;i++){t+=1000;c.act(b,{action:"status"});const x=c.act(a,{action:"send",roomId:rid,text:"message "+i});if(!x.error)accepted++;}
+ ck("1200 messages accepted",accepted===1200);
+ const v=c.act(b,{action:"status"});ck("over 15 minutes still matched",v.state==="matched"&&v.roomId===rid);
+ ck("bounded history",v.messages.length===200&&v.historyTrimmed===true&&v.messages[0].text==="message 1000"&&v.messages[199].text==="message 1199");
+ ck("evicted photo bytes released",c.stats().photoEncodedBytes===0);
+ ck("send throttle retained",c.act(a,{action:"send",roomId:rid,text:"fast"}).error==="SLOW_DOWN");
+ ck("exit keeps active session",c.act(a,{action:"exit"}).onlineSessions===2&&c.stats().rooms===0);
+ ck("exit clears history",c.act(b,{action:"status"}).messages.length===0);
+ t+=46000;ck("expired sessions removed",c.stats().sessions===0);
+ return {total:rows.length,passed:rows.filter(x=>x.ok).length,failed:rows.filter(x=>!x.ok)};
+}
 if(process.argv.includes("--test")){
- const r=runChecks(),m=mediaChecks();console.log(JSON.stringify({engine:r,media:m},null,2));if(r.failed.length||m.failed.length)process.exitCode=1;
+ const r=runChecks(),m=mediaChecks(),n=newChecks(makeChat);console.log(JSON.stringify({engine:r,media:m,unlimitedPresence:n},null,2));if(r.failed.length||m.failed.length||n.failed.length)process.exitCode=1;
 }else{
  const chat=makeChat({id:randomUUID,choose:randomInt});
  const html=readFileSync(new URL("./index.html",import.meta.url));
@@ -68,6 +91,7 @@ if(process.argv.includes("--test")){
   const send=(status,body,type="application/json")=>{const data=type==="application/json"?JSON.stringify(body):body;res.writeHead(status,{"Content-Type":type+"; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"});res.end(data);};
   if(req.headers.host!=="127.0.0.1:8794")return send(403,{error:"HOST"});
   if(req.method==="GET"&&req.url==="/")return send(200,html,"text/html");
+  if(req.method==="GET"&&req.url==="/presence")return send(200,{onlineSessions:chat.stats().sessions});
   if(req.method!=="POST"||!["/session","/action"].includes(req.url))return send(404,{error:"NOT_FOUND"});
   if(req.headers.origin!==origin||req.headers["content-type"]!=="application/json")return send(403,{error:"ORIGIN"});
   try{

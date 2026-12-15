@@ -6,11 +6,13 @@ export function mediaPolicy(){
  function drop(room){for(const m of room.messages){if(m.kind==="photo")bytes-=m.data.length;}room.messages=room.messages.filter(m=>m.kind!=="photo");}
  function send(room,actor,data,id){if(!ready(room))return "PHOTO_CONSENT";if(typeof data!=="string"||data.length>maxChars||data.length%4||!/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(data))return "INVALID_PHOTO";
  if(room.messages.filter(m=>m.kind==="photo").length>=maxRoom||bytes+data.length>maxBytes)return "PHOTO_LIMIT";
- room.messages.push({kind:"photo",id,by:actor,data});bytes+=data.length;return null;}
+ room.messages.push({kind:"photo",id,by:actor,data});bytes+=data.length;trim(room);return null;}
  function get(room,actor,id){if(!room.members.includes(actor)||!ready(room))return null;return room.messages.find(m=>m.kind==="photo"&&m.id===id)?.data??null;}
  function metadata(room,u){return {photoConsent:room?.photoConsent?.has(u)??false,photoReady:room?ready(room):false};}
+ function trim(room){while(room.messages.length>200){const old=room.messages.shift();if(old.kind==="photo")bytes-=old.data.length;room.historyTrimmed=true;}}
+ function appendText(room,message){room.messages.push(message);trim(room);}
  function entries(room,u){return room?room.messages.map(m=>m.kind==="photo"?{kind:"photo",id:m.id,mine:m.by===u}:{kind:"text",text:m.text,mine:m.by===u}):[];}
- return {allow,ready,drop,send,get,metadata,entries,bytes:()=>bytes};
+ return {allow,ready,drop,send,get,metadata,entries,appendText,bytes:()=>bytes};
 }
 export function mediaChecks(){
  const m=mediaPolicy(),room={members:["a","b"],messages:[]},sample="/9j/AAAA",rows=[];
