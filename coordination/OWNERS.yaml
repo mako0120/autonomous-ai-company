@@ -5,7 +5,9 @@
       "AGENTS.md",
       "COMPANY_STATE.json",
       "docs/",
-      "coordination/"
+      "coordination/",
+      ".github/ISSUE_TEMPLATE/",
+      ".github/pull_request_template.md"
     ],
     "codex": [
       "packages/core/",
@@ -37,5 +39,18 @@
     "pnpm-workspace.yaml",
     "tsconfig.json",
     ".gitignore"
+  ],
+  "delegations": [
+    {
+      "issue": 2,
+      "from": "codex",
+      "to": "claude",
+      "paths": [
+        "tools/",
+        "tests/",
+        ".github/workflows/"
+      ],
+      "expires": "2026-12-16T18:00:00+09:00"
+    }
   ]
 }
