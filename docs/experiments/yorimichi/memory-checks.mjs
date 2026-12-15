@@ -8,7 +8,7 @@ export function memoryChecks(makeChat){
  const ids=Array.from({length:count},()=>c.session(true,p).token);
  ck("admission 100k",ids.every(Boolean)&&new Set(ids).size===count&&c.session(true,p).error==="CAPACITY");
  function match(a,b){const x=c.act(a,{action:"join"}),y=c.act(b,{action:"join"});ck("match",x.state==="waiting"&&y.state==="matched"&&y.messages.length===0);return {a,b,rid:y.roomId};}
- function send(pair,who,text){const v=c.act(pair[who],{action:"send",roomId:pair.rid,text});ck("message accepted",!v.error&&v.messages.at(-1)?.text===text);sent++;return v;}
+ function send(pair,who,text){const v=c.act(pair[who],{action:"send",roomId:pair.rid,text});ck("message accepted",!v.error&&v.messages.at(-1)?.text===text);sent++;const peer=who==="a"?pair.b:pair.a;const received=c.act(peer,{action:"status"});c.act(peer,{action:"ack",roomId:pair.rid,through:received.receiveThrough});return v;}
  for(let i=0;i<count;i+=2){const pair=match(ids[i],ids[i+1]);send(pair,"a",heavy);send(pair,"b",heavy);all.push(pair);}
  t=1000;
  for(const pair of all)send(pair,"a",medium);
@@ -48,7 +48,7 @@ export function memoryChecks(makeChat){
  m.close(room);m.close(room);ck("double close safe",m.historyStats().textAccountedBytes===0&&m.historyStats().textEntries===0);
  // Unlimited sends with small budget: count continues, old history rolls over.
  const rolling={members:["a","b"],messages:[]};let accepted=0;
- for(let i=0;i<1000;i++)if(m.appendText(rolling,{by:"a",text:heavy})===null)accepted++;
+ for(let i=0;i<1000;i++)if(m.appendText(rolling,{by:"a",text:heavy})===null){accepted++;m.acknowledge(rolling,"b",m.offer(rolling,"b"));}
  ck("1000 rolling sends",accepted===1000&&rolling.messages.length===2&&rolling.historyTrimmed&&m.historyStats().textAccountedBytes===2*wHeavy);
  m.close(rolling);ck("rolling release",m.historyStats().textAccountedBytes===0&&m.historyStats().textEntries===0);
  return {count,rooms:50000,rounds:1000,completed,checks,sent,saturated,finalLive,expired,rollingAccepted:accepted};

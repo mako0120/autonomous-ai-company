@@ -40,3 +40,6 @@ See MIXED_EVIDENCE.md: 50k synthetic sessions, 25k rooms, 1000 rounds / 1h virtu
 
 ## Global history budget
 See HISTORY_BUDGET_EVIDENCE.md: 256 MiB logical text-accounting cap (not heap/RSS), room quota based on configured maximum rooms; maximum 200 recent entries and earlier eviction at quota. 100k synthetic participants / 50k near-saturated rooms / 1000 churn rounds verified; all entries freed on expiry. No message-count or duration cap, actual loopback cap remains 1000/5000; no public deploy.
+
+## Recipient delivery guard
+See DELIVERY_EVIDENCE.md. Text retention now waits for recipient render ACK before eviction. At capacity temporary backpressure, no total send limit. 1000/1000 simulated delivery/reconnect scenarios. No network or browser verification this cycle.

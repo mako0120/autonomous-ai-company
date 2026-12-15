@@ -18,7 +18,7 @@ export function mixedChecks(makeChat,rounds=1000){
  ck("50k active unique",new Set(ids).size===50000&&ids.every(Boolean));
  const longs=[],groups=[];
  function create(a,b){const wa=c.act(a,{action:"join"}),m=c.act(b,{action:"join"});ck("waiting then matched",wa.state==="waiting"&&m.state==="matched");const rid=m.roomId;ck("fresh room",m.messages.length===0&&!m.photoReady&&!m.shareEnabled&&m.share===null);ck("reciprocal",c.act(a,{action:"status"}).roomId===rid);roomsCreated++;return {a,b,rid};}
- function say(pair,text="こんにちは"){const {a,b,rid}=pair;const x=c.act(a,{action:"send",roomId:rid,text}),y=c.act(b,{action:"send",roomId:rid,text:"こんばんは"});ck("both send",!x.error&&!y.error);ck("recipient text",y.messages.at(-2)?.text===text&&!y.messages.at(-2)?.mine);sent+=2;}
+ function say(pair,text="こんにちは"){const {a,b,rid}=pair;const x=c.act(a,{action:"send",roomId:rid,text}),y=c.act(b,{action:"send",roomId:rid,text:"こんばんは"});ck("both send",!x.error&&!y.error);ck("recipient text",y.messages.at(-2)?.text===text&&!y.messages.at(-2)?.mine);sent+=2;const av=c.act(a,{action:"status"});c.act(a,{action:"ack",roomId:rid,through:av.receiveThrough});c.act(b,{action:"ack",roomId:rid,through:y.receiveThrough});}
  for(let i=0;i<20000;i+=2){const pair=create(ids[i],ids[i+1]);say(pair);longs.push(pair);}
  for(let i=20000;i<50000;i+=4){const members=ids.slice(i,i+4),pairs=[create(members[0],members[1]),create(members[2],members[3])];for(const x of pairs)say(x);groups.push({members,pairs,phase:0});}
  ck("all initially conversed",sent===50000&&c.stats().rooms===25000);
