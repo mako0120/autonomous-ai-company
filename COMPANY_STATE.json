@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "version": "3.0",
+  "repository": "mako0120/autonomous-ai-company",
+  "phase": "bootstrap_review",
+  "base_commit": "58283110af3e8e92c917f95bac006b07e6494291",
+  "agents": {
+    "chatgpt": "coordination",
+    "codex": "reported_unavailable",
+    "claude": "temporary_delegate_pending_claim"
+  },
+  "verified": {
+    "repository_read": true,
+    "repository_push_permission": true
+  },
+  "pending": [
+    "independent_review",
+    "distributed_lock",
+    "api_contract",
+    "service_implementation",
+    "ci_execution"
+  ],
+  "authority": {
+    "tasks": "GitHub Issues",
+    "implementation": "Pull requests"
+  },
+  "production_enabled": false
+}

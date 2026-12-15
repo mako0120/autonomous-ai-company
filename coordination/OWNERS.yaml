@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "owners": {
+    "chatgpt": [
+      "AGENTS.md",
+      "COMPANY_STATE.json",
+      "docs/",
+      "coordination/"
+    ],
+    "codex": [
+      "packages/core/",
+      "packages/auth/",
+      "packages/billing/",
+      "packages/ai-gateway/",
+      "packages/contracts/",
+      "packages/finance/",
+      "packages/database/",
+      "infra/",
+      ".github/workflows/",
+      "tools/",
+      "tests/"
+    ],
+    "claude": [
+      "CLAUDE.md",
+      "apps/",
+      "packages/ui/",
+      "packages/prompt-engine/",
+      "packages/career-engine/",
+      "packages/document-generator/"
+    ]
+  },
+  "shared_unassigned": [
+    "README.md",
+    "package.json",
+    "pnpm-lock.yaml",
+    "package-lock.json",
+    "pnpm-workspace.yaml",
+    "tsconfig.json",
+    ".gitignore"
+  ]
+}
