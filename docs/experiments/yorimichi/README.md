@@ -34,3 +34,6 @@ Supersedes earlier per-excerpt sharing consent. Private default remains; own-mes
 
 ## Actual HTTP follow-up
 See DEMO_EVIDENCE.md. 1000/1000 real loopback HTTP conversation cycles, 30002 requests, 51006 checks, 7001 expected denials, zero 5xx, 12.932s. 1000 active sessions, 500 rooms per round, 32 pair-worker concurrency. Runtime extracted from GitHub and local transfer checksum matched; placeholder HTML; full browser and sustained socket load not verified. Reproduction runner added. No paid calls or deployment.
+
+## Mixed lifetime follow-up
+See MIXED_EVIDENCE.md: 50k synthetic sessions, 25k rooms, 1000 rounds / 1h virtual time. Scoped stale exit bug reproduced and fixed; new room survives delayed old exit. Real server cap remains 1000/5000. No browser/HTTP integration or 50k network claim.
