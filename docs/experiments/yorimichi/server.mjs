@@ -6,7 +6,7 @@ import {mediaPolicy,mediaChecks} from "./media.mjs";
 import {sharePolicy,shareChecks} from "./share.mjs";
 function makeChat({now=()=>Date.now(),id,choose=n=>Math.floor(Math.random()*n),limit=50}){
  const users=new Map(),rooms=new Map(),media=mediaPolicy(),sharing=sharePolicy({now,id});
- const regions=["none","hokkaido","tohoku","kanto","chubu","kinki","chugoku","shikoku","kyushu","overseas"],tags=["food","travel","music","games","movies","study","work","sports","daily"],intents=["any","casual","hobby","study","listen"];
+ const regions=["none","hokkaido","tohoku","kanto","chubu","kinki","chugoku","shikoku","kyushu","overseas"],tags=["food","travel","music","games","movies","study","work","sports","daily"],intents=["any","casual","hobby","study","listen","vent"];
  const names=["そら","つき","こもれび","みず","はな","ことり"];
  const ttl=45000;
  function parse(p){
