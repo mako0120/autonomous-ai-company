@@ -9,9 +9,10 @@ import {makeSessionIndex,scaleChecks} from "./session-index.mjs";
 import {capacityConfig,capacityChecks} from "./capacity-config.mjs";
 import {demoChecks} from "./demo-checks.mjs";
 import {mixedChecks,staleExitCheck} from "./mixed-checks.mjs";
+import {memoryChecks} from "./memory-checks.mjs";
 function makeChat({now:readClock=()=>Date.now(),id,choose=n=>Math.floor(Math.random()*n),limit=50,onChange=()=>{}}){
  let last=-Infinity,seq=0;const now=()=>last=Math.max(last,readClock());
- const users=new Map(),rooms=new Map(),index=makeSessionIndex(),media=mediaPolicy(),sharing=sharePolicy({now,id});
+ const users=new Map(),rooms=new Map(),index=makeSessionIndex(),media=mediaPolicy({sessionLimit:limit}),sharing=sharePolicy({now,id});
  const regions=["none","hokkaido","tohoku","kanto","chubu","kinki","chugoku","shikoku","kyushu","overseas"],tags=["food","travel","music","games","movies","study","work","sports","daily"],intents=["any","casual","hobby","study","listen","vent"];
  const names=["そら","つき","こもれび","みず","はな","ことり"];
  const ttl=45000;
@@ -23,7 +24,7 @@ function makeChat({now:readClock=()=>Date.now(),id,choose=n=>Math.floor(Math.ran
  }
  function compatible(a,b){const x=a.profile,y=b.profile;return a!==b&&!a.blocked.has(b.key)&&!b.blocked.has(a.key)&&(!(x.sameRegion||y.sameRegion)||(x.region!=="none"&&x.region===y.region))&&(x.language==="any"||y.language==="any"||x.language===y.language);}
  function rank(a,b){const x=a.profile,y=b.profile;return x.interests.filter(t=>y.interests.includes(t)).length*3+(x.region!=="none"&&x.region===y.region?2:0)+(x.intent!=="any"&&x.intent===y.intent?4:0);}
- function finish(u){if(!u.room){index.dequeue(u);return;}const room=rooms.get(u.room);if(room){for(const key of room.members){const p=users.get(key);if(p){p.room=null;p.wait=false;}}media.drop(room);rooms.delete(room.id);onChange(room.members);}u.room=null;u.wait=false;}
+ function finish(u){if(!u.room){index.dequeue(u);return;}const room=rooms.get(u.room);if(room){for(const key of room.members){const p=users.get(key);if(p){p.room=null;p.wait=false;}}media.close(room);rooms.delete(room.id);onChange(room.members);}u.room=null;u.wait=false;}
  function sweep(){index.expire(now(),ttl,k=>{const u=users.get(k);if(!u)return;finish(u);users.delete(k);for(const peer of u.blocked){index.blockCleanup();users.get(peer)?.blocked.delete(k);}u.blocked.clear();});}
  function session(adult,profile){sweep();if(adult!==true)return {error:"AGE_REQUIRED"};const p=parse(profile);if(!p)return {error:"INVALID_PROFILE"};if(users.size>=limit)return {error:"CAPACITY"};const token=id();if(users.has(token))throw Error("token collision");const u={key:token,seq:seq++,alias:names[choose(names.length)],profile:p,room:null,wait:false,blocked:new Set(),lastMessage:-Infinity,lastJoin:-Infinity};users.set(token,u);index.touch(u,now());return {token};}
  function auth(token){sweep();const u=users.get(token);if(u)index.touch(u,now());return u;}
@@ -37,12 +38,12 @@ function makeChat({now:readClock=()=>Date.now(),id,choose=n=>Math.floor(Math.ran
  if(body.action==="photoConsent"){if(!media.allow(room,u.key,body.enabled))return {error:"INVALID"};return view(u);}
  if(body.action==="photoGet"){const data=media.get(room,u.key,body.photoId);return data?{photo:data,roomId:room.id}:{error:"PHOTO_UNAVAILABLE"};}
  if(body.action==="photoSend"){if(now()-u.lastMessage<800)return {error:"SLOW_DOWN"};const error=media.send(room,u.key,body.data,id());if(error)return {error};u.lastMessage=now();return view(u);}
- if(body.action==="send"){if(typeof body.text!=="string"||!body.text.trim()||[...body.text].length>500)return {error:"INVALID_TEXT"};if(now()-u.lastMessage<800)return {error:"SLOW_DOWN"};u.lastMessage=now();media.appendText(room,{by:u.key,text:body.text.trim()});return view(u);}
+ if(body.action==="send"){if(typeof body.text!=="string"||!body.text.trim()||[...body.text].length>500)return {error:"INVALID_TEXT"};if(now()-u.lastMessage<800)return {error:"SLOW_DOWN"};const error=media.appendText(room,{by:u.key,text:body.text.trim()});if(error)return {error};u.lastMessage=now();return view(u);}
  if(body.action==="block"){const peer=room.members.find(k=>k!==u.key);u.blocked.add(peer);users.get(peer)?.blocked.add(u.key);finish(u);return view(u);}
  return {error:"INVALID"};}
  function act(token,body){const result=actRaw(token,body);if(!result.error&&body&&!["status","photoGet","shareExport","sharePropose","shareCancel","exit"].includes(body.action)){const room=rooms.get(users.get(token)?.room);if(room)onChange(room.members.filter(k=>k!==token));}return result;}
  function touch(token){const u=auth(token);return u?{onlineSessions:users.size}:null;}
- return {session,act,touch,metrics:index.metrics,stats:()=>{sweep();return {sessions:users.size,rooms:rooms.size,photoEncodedBytes:media.bytes()};}};
+ return {session,act,touch,metrics:index.metrics,stats:()=>{sweep();return {sessions:users.size,rooms:rooms.size,photoEncodedBytes:media.bytes(),...media.historyStats()};}};
 }
 function runChecks(){
  let t=0,n=0;const mk=(limit=50,choose=()=>0)=>makeChat({now:()=>t,id:()=>`synthetic-${++n}`,choose,limit});
@@ -94,7 +95,8 @@ function newChecks(makeChat){
  return {total:rows.length,passed:rows.filter(x=>x.ok).length,failed:rows.filter(x=>!x.ok)};
 }
 function notificationChecks(makeChat){let t=0,n=0,notifications=[];const chat=makeChat({now:()=>t,id:()=>`synthetic-${++n}`,choose:()=>0,onChange:ids=>notifications.push([...ids])});const p={mode:"random",region:"none",sameRegion:false,language:"ja",interests:[],intent:"any"};const a=chat.session(true,p).token,b=chat.session(true,p).token,c=chat.session(true,p).token;const rows=[],ck=(name,ok)=>rows.push({name,ok:!!ok});chat.act(a,{action:"join"});ck("waiting no notice",notifications.length===0);const rid=chat.act(b,{action:"join"}).roomId;ck("join notifies waiting peer",JSON.stringify(notifications.pop())===JSON.stringify([a]));chat.act(a,{action:"send",roomId:rid,text:"test"});ck("send only peer",JSON.stringify(notifications.pop())===JSON.stringify([b]));chat.act(a,{action:"status"});chat.touch(a);ck("reads no notification",notifications.length===0);chat.act(c,{action:"send",roomId:rid,text:"fake"});ck("invalid no notification",notifications.length===0);chat.act(a,{action:"shareOpt",roomId:rid,enabled:true});ck("consent notifies peer",JSON.stringify(notifications.pop())===JSON.stringify([b]));chat.act(a,{action:"exit"});ck("exit notifies both",notifications.pop().sort().join() === [a,b].sort().join());ck("history gone",chat.act(b,{action:"status"}).messages.length===0);t+=46000;ck("expired touch",chat.touch(a)===null);return {total:rows.length,passed:rows.filter(v=>v.ok).length,failed:rows.filter(v=>!v.ok)};}
-if(process.argv.includes("--mixed-test")){const race=staleExitCheck(makeChat);if(!race.newRoomSurvives||race.lateError!=="STALE_ROOM")throw Error("stale exit regression");const result=mixedChecks(makeChat);console.log(JSON.stringify({race,result},null,2));}
+if(process.argv.includes("--memory-test")){console.log(JSON.stringify(memoryChecks(makeChat),null,2));}
+else if(process.argv.includes("--mixed-test")){const race=staleExitCheck(makeChat);if(!race.newRoomSurvives||race.lateError!=="STALE_ROOM")throw Error("stale exit regression");const result=mixedChecks(makeChat);console.log(JSON.stringify({race,result},null,2));}
 else if(process.argv.includes("--demo-test")){const result=demoChecks(makeChat,Number(process.argv[process.argv.indexOf("--demo-test")+1]??1000));console.log(JSON.stringify(result,null,2));if(result.failed)process.exitCode=1;}
 else if(process.argv.includes("--capacity-test")){const r=capacityChecks(makeChat);console.log(JSON.stringify(r,null,2));if(r.failed.length)process.exitCode=1;}
 else if(process.argv.includes("--scale-test")){const result=scaleChecks(makeChat,Number(process.argv[process.argv.indexOf("--scale-test")+1]??100000));console.log(JSON.stringify(result,null,2));if(result.failed.length)process.exitCode=1;}
@@ -123,7 +125,7 @@ else if(process.argv.includes("--test")){
    if(bytes>4096&&!(req.url==="/action"&&body.action==="photoSend"))return send(413,{error:"TOO_LARGE"});
    const auth=/^Bearer ([0-9a-f-]{36})$/.exec(req.headers.authorization??"");
    const out=req.url==="/session"?chat.session(body.adult,body.profile):chat.act(auth?.[1],body);
-   send(out.error?(out.error==="UNAUTHENTICATED"?401:out.error==="CAPACITY"||out.error==="SLOW_DOWN"?429:400):200,out);
+   send(out.error?(out.error==="UNAUTHENTICATED"?401:out.error==="CAPACITY"||out.error==="SLOW_DOWN"||out.error==="TEXT_CAPACITY"?429:400):200,out);
   }catch{if(!res.headersSent)send(400,{error:"INVALID"});else res.end();}
  });
  server.requestTimeout=5000;server.headersTimeout=5000;server.maxConnections=config.sockets;

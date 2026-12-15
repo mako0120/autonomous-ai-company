@@ -37,3 +37,6 @@ See DEMO_EVIDENCE.md. 1000/1000 real loopback HTTP conversation cycles, 30002 re
 
 ## Mixed lifetime follow-up
 See MIXED_EVIDENCE.md: 50k synthetic sessions, 25k rooms, 1000 rounds / 1h virtual time. Scoped stale exit bug reproduced and fixed; new room survives delayed old exit. Real server cap remains 1000/5000. No browser/HTTP integration or 50k network claim.
+
+## Global history budget
+See HISTORY_BUDGET_EVIDENCE.md: 256 MiB logical text-accounting cap (not heap/RSS), room quota based on configured maximum rooms; maximum 200 recent entries and earlier eviction at quota. 100k synthetic participants / 50k near-saturated rooms / 1000 churn rounds verified; all entries freed on expiry. No message-count or duration cap, actual loopback cap remains 1000/5000; no public deploy.
