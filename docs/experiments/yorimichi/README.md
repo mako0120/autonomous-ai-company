@@ -43,3 +43,6 @@ See HISTORY_BUDGET_EVIDENCE.md: 256 MiB logical text-accounting cap (not heap/RS
 
 ## Recipient delivery guard
 See DELIVERY_EVIDENCE.md. Text retention now waits for recipient render ACK before eviction. At capacity temporary backpressure, no total send limit. 1000/1000 simulated delivery/reconnect scenarios. No network or browser verification this cycle.
+
+## Three-hour workload
+See ENDURANCE_EVIDENCE.md: optional text deltas and compact ACK, 1000 rooms over 3h virtual + 50000 rooms over 1min virtual. Full 108M operation/real network test not done. Current capacity unchanged.

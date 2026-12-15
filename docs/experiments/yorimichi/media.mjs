@@ -31,9 +31,10 @@ export function mediaPolicy({sessionLimit=50}={}){
   while(remove-->0)evict(room);
   room.nextSeq=(room.nextSeq??0)+1;room.messages.push({...message,textWeight:w,seq:room.nextSeq});room.textWeight=(room.textWeight??0)+w;textUsed+=w;textEntries++;return null;
  }
- function entries(room,u){return room?room.messages.map(m=>m.kind==="photo"?{kind:"photo",id:m.id,mine:m.by===u}:{kind:"text",text:m.text,mine:m.by===u,seq:m.seq}):[];}
+ function entries(room,u,after=0){return room?room.messages.filter(m=>m.kind==="photo"||m.seq>after).map(m=>m.kind==="photo"?{kind:"photo",id:m.id,mine:m.by===u}:{kind:"text",text:m.text,mine:m.by===u,seq:m.seq}):[];}
+ function snapshot(room,u,cursor){const first=room?.messages[0]?.seq,last=room?.nextSeq??0;const delta=!!room&&Number.isSafeInteger(cursor?.seq)&&cursor.roomId===room.id&&cursor.seq>=0&&cursor.seq<=last&&Number.isSafeInteger(first)&&cursor.seq>=first-1&&room.messages.every(m=>m.kind!=="photo");return {messages:entries(room,u,delta?cursor.seq:0),delta,historyFrom:delta?first:null};}
  function historyStats(){return {textAccountedBytes:textUsed,textEntries,textBudgetBytes:textBudget,roomTextBudgetBytes:roomTextBudget};}
- return {allow,ready,drop,close,send,get,metadata,entries,appendText,historyStats,offer,acknowledge,bytes:()=>bytes};
+ return {allow,ready,drop,close,send,get,metadata,entries,appendText,historyStats,offer,acknowledge,snapshot,bytes:()=>bytes};
 }
 export function mediaChecks(){
  const m=mediaPolicy(),room={members:["a","b"],messages:[]},sample="/9j/AAAA",rows=[];
