@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "owners": {
+    "chatgpt": [
+      "AGENTS.md",
+      "COMPANY_STATE.json",
+      "docs/",
+      "coordination/",
+      ".github/ISSUE_TEMPLATE/",
+      ".github/pull_request_template.md"
+    ],
+    "codex": [
+      "packages/core/",
+      "packages/auth/",
+      "packages/billing/",
+      "packages/ai-gateway/",
+      "packages/contracts/",
+      "packages/finance/",
+      "packages/database/",
+      "infra/",
+      ".github/workflows/",
+      "tools/",
+      "tests/"
+    ],
+    "claude": [
+      "CLAUDE.md",
+      "apps/",
+      "packages/ui/",
+      "packages/prompt-engine/",
+      "packages/career-engine/",
+      "packages/document-generator/"
+    ]
+  },
+  "shared_unassigned": [
+    "README.md",
+    "package.json",
+    "pnpm-lock.yaml",
+    "package-lock.json",
+    "pnpm-workspace.yaml",
+    "tsconfig.json",
+    ".gitignore"
+  ],
+  "delegations": [
+    {
+      "issue": 2,
+      "from": "codex",
+      "to": "claude",
+      "paths": [
+        "tools/",
+        "tests/",
+        ".github/workflows/"
+      ],
+      "expires": "2026-12-16T18:00:00+09:00"
+    }
+  ]
+}
