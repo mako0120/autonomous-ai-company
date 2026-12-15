@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dev-token" content="__DEV_TOKEN__">
+  <title>Studio ローカルデモ</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">本文へ移動</a>
+  <header class="top">
+    <div class="brand">
+      <h1>Studio <span class="tag">ローカルデモ</span></h1>
+      <p class="quota" id="quota" aria-live="polite">利用状況を確認中…</p>
+    </div>
+    <p class="notice" role="note">
+      このデモは <strong>AIを使用していません</strong>。入力内容から決まった形式の下書きを作ります（決定的テンプレート）。
+      品質スコアは表示しません。データはこのPCのメモリ内だけで扱い、サーバーを止めると消えます。
+    </p>
+  </header>
+
+  <main id="main">
+    <div class="tabs" role="tablist" aria-label="サービス">
+      <button role="tab" id="tab-prompt" aria-controls="panel-prompt" aria-selected="true">Prompt Studio</button>
+      <button role="tab" id="tab-career" aria-controls="panel-career" aria-selected="false" tabindex="-1">Career Studio</button>
+    </div>
+
+    <section role="tabpanel" id="panel-prompt" aria-labelledby="tab-prompt" class="panel" data-service="prompt">
+      <p class="lead">AIに渡す指示文（プロンプト）を、目的・制約・出力形式・検証方法に分けて組み立てます。</p>
+      <form novalidate>
+        <div class="field">
+          <label for="p-goal">目的 <span class="req">必須</span></label>
+          <textarea id="p-goal" name="goal" rows="2" maxlength="500" required aria-describedby="p-goal-hint"></textarea>
+          <p class="hint" id="p-goal-hint">例：会議メモを、参加できなかった人向けに要約したい</p>
+        </div>
+        <div class="field">
+          <label for="p-context">背景・前提</label>
+          <textarea id="p-context" name="context" rows="4" maxlength="4000" aria-describedby="p-context-hint"></textarea>
+          <p class="hint" id="p-context-hint">対象読者、入力資料など。ここは「データ」として扱われます</p>
+        </div>
+        <div class="field">
+          <label for="p-constraints">制約（1行に1つ）</label>
+          <textarea id="p-constraints" name="constraints" rows="4" maxlength="4000" aria-describedby="p-constraints-hint"></textarea>
+          <p class="hint" id="p-constraints-hint">例：日本語で / 300字以内 / 個人名を出さない</p>
+        </div>
+        <div class="field">
+          <label for="p-output">出力形式 <span class="req">必須</span></label>
+          <textarea id="p-output" name="output" rows="2" maxlength="1000" required></textarea>
+        </div>
+        <div class="field">
+          <label for="p-verification">検証方法</label>
+          <textarea id="p-verification" name="verification" rows="2" maxlength="2000"></textarea>
+        </div>
+        <div class="actions">
+          <button type="submit" class="primary">下書きを作成</button>
+          <button type="button" class="reset">入力をクリア</button>
+        </div>
+      </form>
+      <div class="result">
+        <p class="status" role="status" aria-live="polite"></p>
+        <p class="stale" hidden>入力が変更されています。下書きに反映するには「下書きを作成」を押してください。</p>
+        <label for="p-draft">下書き（編集できます）</label>
+        <textarea id="p-draft" class="draft" rows="16" spellcheck="false"></textarea>
+        <div class="actions">
+          <button type="button" class="copy" disabled>コピー</button>
+          <span class="kind"></span>
+        </div>
+      </div>
+    </section>
+
+    <section role="tabpanel" id="panel-career" aria-labelledby="tab-career" class="panel" data-service="career" hidden>
+      <p class="lead">あなたが入力した<strong>事実だけ</strong>から自己PRの下書きを作ります。実績を作り足すことはありません。</p>
+      <form novalidate>
+        <div class="field">
+          <label for="c-facts">経験した事実 <span class="req">必須</span></label>
+          <textarea id="c-facts" name="facts" rows="6" maxlength="4000" required aria-describedby="c-facts-hint"></textarea>
+          <p class="hint" id="c-facts-hint">1行に1つ、または「。」で区切って書いてください。数値は本当のものだけを書いてください</p>
+        </div>
+        <div class="field">
+          <label for="c-role">志望職種・業界</label>
+          <input id="c-role" name="role" maxlength="300">
+        </div>
+        <div class="field">
+          <label for="c-strength">強み（一言で）</label>
+          <input id="c-strength" name="strength" maxlength="300">
+        </div>
+        <div class="actions">
+          <button type="submit" class="primary">下書きを作成</button>
+          <button type="button" class="reset">入力をクリア</button>
+        </div>
+      </form>
+      <div class="result">
+        <p class="status" role="status" aria-live="polite"></p>
+        <p class="stale" hidden>入力が変更されています。下書きに反映するには「下書きを作成」を押してください。</p>
+        <label for="c-draft">下書き（編集できます）</label>
+        <textarea id="c-draft" class="draft" rows="16" spellcheck="false"></textarea>
+        <div class="actions">
+          <button type="button" class="copy" disabled>コピー</button>
+          <span class="kind"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

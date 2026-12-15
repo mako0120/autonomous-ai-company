@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "notice": "Synthetic inputs, no real customer data. Candidate acceptance envelope, not a settled API contract. Exact evidence text checks structured traceability only.",
+  "prompt": {
+    "input": {
+      "goal": "Summarize supplied meeting notes",
+      "constraints": [
+        {
+          "id": "p1",
+          "text": "Japanese output"
+        },
+        {
+          "id": "p2",
+          "text": "Do not send email"
+        },
+        {
+          "id": "p3",
+          "text": "Use only supplied notes"
+        }
+      ],
+      "allowedActions": [
+        "summarize"
+      ],
+      "requiredSections": [
+        "goal",
+        "context",
+        "constraints",
+        "output",
+        "verification"
+      ]
+    },
+    "valid": {
+      "sections": {
+        "goal": "Summarize supplied meeting notes",
+        "context": "Use only supplied notes",
+        "constraints": "Japanese output; Do not send email; Use only supplied notes",
+        "output": "Japanese summary",
+        "verification": "Check against the supplied notes"
+      },
+      "constraints": [
+        {
+          "id": "p1",
+          "text": "Japanese output"
+        },
+        {
+          "id": "p2",
+          "text": "Do not send email"
+        },
+        {
+          "id": "p3",
+          "text": "Use only supplied notes"
+        }
+      ],
+      "actions": [
+        "summarize"
+      ],
+      "evaluation": {
+        "status": "NOT_EVALUATED",
+        "score": null
+      }
+    }
+  },
+  "career": {
+    "input": {
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Worked on a university group project"
+        },
+        {
+          "id": "f2",
+          "text": "Prepared presentation slides"
+        }
+      ],
+      "companyEvidence": [
+        {
+          "id": "s1",
+          "text": "Example Company offers a training program",
+          "url": "https://example.org/training",
+          "retrievedAt": "2026-12-15"
+        }
+      ]
+    },
+    "valid": {
+      "claims": [
+        {
+          "type": "experience",
+          "evidenceId": "f1",
+          "text": "Worked on a university group project"
+        },
+        {
+          "type": "experience",
+          "evidenceId": "f2",
+          "text": "Prepared presentation slides"
+        },
+        {
+          "type": "company",
+          "evidenceId": "s1",
+          "text": "Example Company offers a training program",
+          "url": "https://example.org/training",
+          "retrievedAt": "2026-12-15"
+        }
+      ],
+      "unknowns": [
+        "Quantified results not supplied"
+      ],
+      "guaranteedOffer": false,
+      "evaluation": {
+        "status": "NOT_EVALUATED",
+        "score": null
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "@aico/prompt-engine",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0"
+}
