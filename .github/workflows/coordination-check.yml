@@ -1,0 +1,39 @@
+name: Coordination checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: coordination-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: python3 --version && python3 -c "import sqlite3; print('sqlite', sqlite3.sqlite_version)"
+      - run: python3 -m unittest discover -s tests -v
+      - run: python3 tools/check_scope.py --validate
+
+  scope:
+    # Assistive ownership check, not identity verification. The policy is read
+    # from the PR base commit so a PR cannot grant itself permissions.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check changed paths against base ownership policy
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 tools/check_scope.py --owner-from-branch "$HEAD_REF" --policy-from "$BASE_SHA" --changed-from "$BASE_SHA"
