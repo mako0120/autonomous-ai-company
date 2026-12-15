@@ -1,0 +1,8 @@
+# Review continuity — bootstrap and agent unavailability
+PR #1 is the shared-rule bootstrap. At inspection it was open and mergeable, but the automated Codex review could not complete because the review usage limit was reached. Do not treat it as an approval or a defect report with verified findings. No credit purchases.
+
+## Immediate next task
+Claude Code, not the author of PR #1, can perform an independent document/design review of its actual head SHA. Inspect AGENTS.md, CLAUDE.md, ownership, state, and task templates. Report issues with path, severity, evidence and recommended change. Verify the CLAUDE.md import in the actual environment when available. Record review evidence in PR #1; ChatGPT fixes its own documents. GitHub approval from the same user account is not an independent GitHub reviewer. A model review and human branch protection are separate controls. Do not merge until the agreed independent review is complete and applicable gates are satisfied.
+
+## Subsequent handoff
+Issue #2 remains blocked on reviewed bootstrap; Issue #3 follows #2; Issue #4 follows the agreed contracts. Claude may prepare non-conflicting read-only review/test planning meanwhile. Never use a GitHub label as atomic claim. For temporary takeover, record scope, base SHA, owner, expiry, checkpoint, dependency and review actor. On Codex recovery, transfer only unclaimed tasks or tasks with a safe checkpoint; no concurrent work on overlapping paths. If only one model is available, it cannot independently approve its own implementation; record BLOCKED_REVIEW, continue unrelated tasks, and do not bypass release gates.

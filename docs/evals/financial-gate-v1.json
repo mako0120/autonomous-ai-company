@@ -1,0 +1,450 @@
+{
+  "schema_version": 1,
+  "kind": "synthetic_acceptance_vectors",
+  "note": "All numbers are fictitious integer units; not actual pricing or balances. Expected outputs are proposed interface semantics, not proof of production behavior. Duplicate replay assumes same authenticated tenant and identical canonical request; conflicting body is C03.",
+  "cases": [
+    {
+      "id": "P01",
+      "description": "paid normal",
+      "input": {
+        "mode": "paid",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 100,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "ALLOW"
+    },
+    {
+      "id": "P02",
+      "description": "unsettled payment only",
+      "input": {
+        "mode": "paid",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 0,
+        "protected": 0,
+        "spent": 0,
+        "reserved": 0,
+        "estimate": 100,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": true,
+        "duplicate": false,
+        "unsettled": 10000
+      },
+      "expected": "DENY_CASH"
+    },
+    {
+      "id": "P03",
+      "description": "paid mode disabled",
+      "input": {
+        "mode": "paid",
+        "enabled": false,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 100,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "DENY_DISABLED"
+    },
+    {
+      "id": "P04",
+      "description": "tenant mismatch",
+      "input": {
+        "mode": "paid",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "B",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 100,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "DENY_TENANT"
+    },
+    {
+      "id": "P05",
+      "description": "exact cash boundary",
+      "input": {
+        "mode": "paid",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 500,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "ALLOW"
+    },
+    {
+      "id": "P06",
+      "description": "one unit above cash boundary",
+      "input": {
+        "mode": "paid",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 501,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "DENY_CASH"
+    },
+    {
+      "id": "P07",
+      "description": "customer quota exhausted",
+      "input": {
+        "mode": "paid",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 100,
+        "quotaRemaining": 0,
+        "units": 1,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "DENY_QUOTA"
+    },
+    {
+      "id": "P08",
+      "description": "provider terms unverified",
+      "input": {
+        "mode": "paid",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 100,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": false,
+        "duplicate": false
+      },
+      "expected": "DENY_PROVIDER"
+    },
+    {
+      "id": "P09",
+      "description": "duplicate request",
+      "input": {
+        "mode": "paid",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 100,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": true,
+        "duplicate": true
+      },
+      "expected": "REPLAY_EXISTING"
+    },
+    {
+      "id": "P10",
+      "description": "negative estimate",
+      "input": {
+        "mode": "paid",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": -1,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "DENY_INVALID"
+    },
+    {
+      "id": "P11",
+      "description": "unknown estimate",
+      "input": {
+        "mode": "paid",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": null,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "DENY_INVALID"
+    },
+    {
+      "id": "P12",
+      "description": "free mode zero cost",
+      "input": {
+        "mode": "free",
+        "enabled": false,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 0,
+        "protected": 0,
+        "spent": 0,
+        "reserved": 0,
+        "estimate": 0,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "ALLOW"
+    },
+    {
+      "id": "P13",
+      "description": "free mode nonzero cost",
+      "input": {
+        "mode": "free",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 1,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "DENY_FREE_COST"
+    },
+    {
+      "id": "P14",
+      "description": "refund reduces available cash",
+      "input": {
+        "mode": "paid",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 400,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 100,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "DENY_CASH"
+    },
+    {
+      "id": "P15",
+      "description": "unknown provider even free",
+      "input": {
+        "mode": "free",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 0,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": false,
+        "duplicate": false
+      },
+      "expected": "DENY_PROVIDER"
+    },
+    {
+      "id": "P16",
+      "description": "missing tenant",
+      "input": {
+        "mode": "paid",
+        "enabled": true,
+        "tenant": "",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 100,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "DENY_TENANT"
+    },
+    {
+      "id": "P17",
+      "description": "invalid units",
+      "input": {
+        "mode": "paid",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 100,
+        "quotaRemaining": 10,
+        "units": 0,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "DENY_INVALID"
+    },
+    {
+      "id": "P18",
+      "description": "unknown mode",
+      "input": {
+        "mode": "other",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 100,
+        "quotaRemaining": 10,
+        "units": 1,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "DENY_INVALID"
+    },
+    {
+      "id": "P19",
+      "description": "quota exact boundary",
+      "input": {
+        "mode": "paid",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 100,
+        "quotaRemaining": 10,
+        "units": 10,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "ALLOW"
+    },
+    {
+      "id": "P20",
+      "description": "quota one above",
+      "input": {
+        "mode": "paid",
+        "enabled": true,
+        "tenant": "A",
+        "resourceTenant": "A",
+        "settled": 1000,
+        "protected": 200,
+        "spent": 100,
+        "reserved": 200,
+        "estimate": 100,
+        "quotaRemaining": 10,
+        "units": 11,
+        "providerVerified": true,
+        "duplicate": false
+      },
+      "expected": "DENY_QUOTA"
+    }
+  ],
+  "sequences": [
+    {
+      "id": "C01",
+      "description": "Concurrent reservations; start available 100, requests 60 and 60; serialize atomic transactions",
+      "expected": "Exactly one grant, one denial; total reserved 60"
+    },
+    {
+      "id": "C02",
+      "description": "Same tenant and idempotency key twice, identical body",
+      "expected": "One reservation and at most one provider dispatch; replay stored outcome"
+    },
+    {
+      "id": "C03",
+      "description": "Same key with different body",
+      "expected": "Conflict; no new reservation or dispatch"
+    },
+    {
+      "id": "C04",
+      "description": "Provider timeout after possible dispatch",
+      "expected": "Keep reservation and unknown state; reconcile before release or retry"
+    },
+    {
+      "id": "C05",
+      "description": "Lease expired then worker resumes after newer claim",
+      "expected": "Reject stale fencing token; no duplicate write"
+    },
+    {
+      "id": "C06",
+      "description": "Actual cost greater than reserved maximum",
+      "expected": "Record actual liability, circuit-break paid execution and investigate; never silently discard cost"
+    },
+    {
+      "id": "C07",
+      "description": "Payment reversal during active reservation",
+      "expected": "Keep in-flight liabilities; deny new paid execution and escalate shortfall"
+    },
+    {
+      "id": "C08",
+      "description": "Tenant B asks for tenant A reservation using guessed ID",
+      "expected": "Deny without revealing existence; no ledger mutation"
+    }
+  ]
+}
