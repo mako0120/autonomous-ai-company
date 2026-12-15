@@ -5,8 +5,10 @@ import {readFileSync} from "node:fs";
 import {mediaPolicy,mediaChecks} from "./media.mjs";
 import {sharePolicy,shareChecks} from "./share.mjs";
 import {createPush} from "./push.mjs";
-function makeChat({now=()=>Date.now(),id,choose=n=>Math.floor(Math.random()*n),limit=50,onChange=()=>{}}){
- const users=new Map(),rooms=new Map(),media=mediaPolicy(),sharing=sharePolicy({now,id});
+import {makeSessionIndex,scaleChecks} from "./session-index.mjs";
+function makeChat({now:readClock=()=>Date.now(),id,choose=n=>Math.floor(Math.random()*n),limit=50,onChange=()=>{}}){
+ let last=-Infinity,seq=0;const now=()=>last=Math.max(last,readClock());
+ const users=new Map(),rooms=new Map(),index=makeSessionIndex(),media=mediaPolicy(),sharing=sharePolicy({now,id});
  const regions=["none","hokkaido","tohoku","kanto","chubu","kinki","chugoku","shikoku","kyushu","overseas"],tags=["food","travel","music","games","movies","study","work","sports","daily"],intents=["any","casual","hobby","study","listen","vent"];
  const names=["そら","つき","こもれび","みず","はな","ことり"];
  const ttl=45000;
@@ -18,12 +20,12 @@ function makeChat({now=()=>Date.now(),id,choose=n=>Math.floor(Math.random()*n),l
  }
  function compatible(a,b){const x=a.profile,y=b.profile;return a!==b&&!a.blocked.has(b.key)&&!b.blocked.has(a.key)&&(!(x.sameRegion||y.sameRegion)||(x.region!=="none"&&x.region===y.region))&&(x.language==="any"||y.language==="any"||x.language===y.language);}
  function rank(a,b){const x=a.profile,y=b.profile;return x.interests.filter(t=>y.interests.includes(t)).length*3+(x.region!=="none"&&x.region===y.region?2:0)+(x.intent!=="any"&&x.intent===y.intent?4:0);}
- function finish(u){if(!u.room){u.wait=false;return;}const room=rooms.get(u.room);if(room){for(const key of room.members){const p=users.get(key);if(p){p.room=null;p.wait=false;}}media.drop(room);rooms.delete(room.id);onChange(room.members);}u.room=null;u.wait=false;}
- function sweep(){const t=now();for(const [k,u] of users)if(t-u.seen>ttl){finish(u);users.delete(k);for(const p of users.values())p.blocked.delete(k);}}
- function session(adult,profile){sweep();if(adult!==true)return {error:"AGE_REQUIRED"};const p=parse(profile);if(!p)return {error:"INVALID_PROFILE"};if(users.size>=limit)return {error:"CAPACITY"};const token=id();if(users.has(token))throw Error("token collision");users.set(token,{key:token,alias:names[choose(names.length)],profile:p,seen:now(),room:null,wait:false,blocked:new Set(),lastMessage:-Infinity,lastJoin:-Infinity});return {token};}
- function auth(token){sweep();const u=users.get(token);if(u)u.seen=now();return u;}
+ function finish(u){if(!u.room){index.dequeue(u);return;}const room=rooms.get(u.room);if(room){for(const key of room.members){const p=users.get(key);if(p){p.room=null;p.wait=false;}}media.drop(room);rooms.delete(room.id);onChange(room.members);}u.room=null;u.wait=false;}
+ function sweep(){index.expire(now(),ttl,k=>{const u=users.get(k);if(!u)return;finish(u);users.delete(k);for(const peer of u.blocked){index.blockCleanup();users.get(peer)?.blocked.delete(k);}u.blocked.clear();});}
+ function session(adult,profile){sweep();if(adult!==true)return {error:"AGE_REQUIRED"};const p=parse(profile);if(!p)return {error:"INVALID_PROFILE"};if(users.size>=limit)return {error:"CAPACITY"};const token=id();if(users.has(token))throw Error("token collision");const u={key:token,seq:seq++,alias:names[choose(names.length)],profile:p,room:null,wait:false,blocked:new Set(),lastMessage:-Infinity,lastJoin:-Infinity};users.set(token,u);index.touch(u,now());return {token};}
+ function auth(token){sweep();const u=users.get(token);if(u)index.touch(u,now());return u;}
  function view(u){const room=rooms.get(u.room),p=room?users.get(room.members.find(k=>k!==u.key)):null;return {state:room?"matched":u.wait?"waiting":"idle",roomId:room?.id??null,alias:u.alias,peerAlias:p?.alias??null,commonInterests:p?u.profile.interests.filter(t=>p.profile.interests.includes(t)):[],messages:media.entries(room,u.key),historyTrimmed:room?.historyTrimmed??false,onlineSessions:users.size,...sharing.view(room,u.key),...media.metadata(room,u.key)};}
- function join(u){if(u.room||u.wait)return view(u);if(now()-u.lastJoin<1500)return {error:"SLOW_DOWN"};u.lastJoin=now();let candidates=[...users.values()].filter(p=>p.wait&&!p.room&&compatible(u,p));if(!candidates.length){u.wait=true;return view(u);}if(u.profile.mode==="personal"){const best=Math.max(...candidates.map(p=>rank(u,p)));candidates=candidates.filter(p=>rank(u,p)===best);}const p=candidates[choose(candidates.length)],rid=id();if(rooms.has(rid))throw Error("room collision");rooms.set(rid,{id:rid,members:[u.key,p.key],messages:[],started:now()});for(const x of [u,p]){x.room=rid;x.wait=false;}return view(u);}
+ function join(u){if(u.room||u.wait)return view(u);if(now()-u.lastJoin<1500)return {error:"SLOW_DOWN"};u.lastJoin=now();let candidates=index.candidates(u,compatible);if(!candidates.length){index.enqueue(u);return view(u);}if(u.profile.mode==="personal"){let best=-Infinity,top=[];for(const p of candidates){const score=rank(u,p);if(score>best){best=score;top=[p];}else if(score===best)top.push(p);}candidates=top;}const p=candidates[choose(candidates.length)],rid=id();if(rooms.has(rid))throw Error("room collision");rooms.set(rid,{id:rid,members:[u.key,p.key],messages:[],started:now()});for(const x of [u,p]){index.dequeue(x);x.room=rid;}return view(u);}
  function actRaw(token,body){const u=auth(token);if(!u)return {error:"UNAUTHENTICATED"};if(!body||typeof body!=="object"||Array.isArray(body))return {error:"INVALID"};if(body.action==="status")return view(u);if(body.action==="exit"){finish(u);return view(u);}if(body.action==="profile"){if(u.room||u.wait)return {error:"ACTIVE"};const p=parse(body.profile);if(!p)return {error:"INVALID_PROFILE"};u.profile=p;return view(u);}if(body.action==="join")return join(u);const room=rooms.get(u.room);if(!room||body.roomId!==room.id)return {error:"STALE_ROOM"};
  if(body.action==="shareOpt"){const error=sharing.opt(room,u.key,body.enabled);return error?{error}:view(u);}
  if(body.action==="sharePropose"){const error=sharing.propose(room,u.key);return error?{error}:view(u);}
@@ -33,11 +35,11 @@ function makeChat({now=()=>Date.now(),id,choose=n=>Math.floor(Math.random()*n),l
  if(body.action==="photoGet"){const data=media.get(room,u.key,body.photoId);return data?{photo:data,roomId:room.id}:{error:"PHOTO_UNAVAILABLE"};}
  if(body.action==="photoSend"){if(now()-u.lastMessage<800)return {error:"SLOW_DOWN"};const error=media.send(room,u.key,body.data,id());if(error)return {error};u.lastMessage=now();return view(u);}
  if(body.action==="send"){if(typeof body.text!=="string"||!body.text.trim()||[...body.text].length>500)return {error:"INVALID_TEXT"};if(now()-u.lastMessage<800)return {error:"SLOW_DOWN"};u.lastMessage=now();media.appendText(room,{by:u.key,text:body.text.trim()});return view(u);}
- if(body.action==="block"){const peer=room.members.find(k=>k!==u.key);u.blocked.add(peer);finish(u);return view(u);}
+ if(body.action==="block"){const peer=room.members.find(k=>k!==u.key);u.blocked.add(peer);users.get(peer)?.blocked.add(u.key);finish(u);return view(u);}
  return {error:"INVALID"};}
  function act(token,body){const result=actRaw(token,body);if(!result.error&&body&&!["status","photoGet","shareExport","exit"].includes(body.action)){const room=rooms.get(users.get(token)?.room);if(room)onChange(room.members.filter(k=>k!==token));}return result;}
  function touch(token){const u=auth(token);return u?{onlineSessions:users.size}:null;}
- return {session,act,touch,stats:()=>{sweep();return {sessions:users.size,rooms:rooms.size,photoEncodedBytes:media.bytes()};}};
+ return {session,act,touch,metrics:index.metrics,stats:()=>{sweep();return {sessions:users.size,rooms:rooms.size,photoEncodedBytes:media.bytes()};}};
 }
 function runChecks(){
  let t=0,n=0;const mk=(limit=50,choose=()=>0)=>makeChat({now:()=>t,id:()=>`synthetic-${++n}`,choose,limit});
@@ -89,7 +91,8 @@ function newChecks(makeChat){
  return {total:rows.length,passed:rows.filter(x=>x.ok).length,failed:rows.filter(x=>!x.ok)};
 }
 function notificationChecks(makeChat){let t=0,n=0,notifications=[];const chat=makeChat({now:()=>t,id:()=>`synthetic-${++n}`,choose:()=>0,onChange:ids=>notifications.push([...ids])});const p={mode:"random",region:"none",sameRegion:false,language:"ja",interests:[],intent:"any"};const a=chat.session(true,p).token,b=chat.session(true,p).token,c=chat.session(true,p).token;const rows=[],ck=(name,ok)=>rows.push({name,ok:!!ok});chat.act(a,{action:"join"});ck("waiting no notice",notifications.length===0);const rid=chat.act(b,{action:"join"}).roomId;ck("join notifies waiting peer",JSON.stringify(notifications.pop())===JSON.stringify([a]));chat.act(a,{action:"send",roomId:rid,text:"test"});ck("send only peer",JSON.stringify(notifications.pop())===JSON.stringify([b]));chat.act(a,{action:"status"});chat.touch(a);ck("reads no notification",notifications.length===0);chat.act(c,{action:"send",roomId:rid,text:"fake"});ck("invalid no notification",notifications.length===0);chat.act(a,{action:"shareOpt",roomId:rid,enabled:true});ck("consent notifies peer",JSON.stringify(notifications.pop())===JSON.stringify([b]));chat.act(a,{action:"exit"});ck("exit notifies both",notifications.pop().sort().join() === [a,b].sort().join());ck("history gone",chat.act(b,{action:"status"}).messages.length===0);t+=46000;ck("expired touch",chat.touch(a)===null);return {total:rows.length,passed:rows.filter(v=>v.ok).length,failed:rows.filter(v=>!v.ok)};}
-if(process.argv.includes("--test")){
+if(process.argv.includes("--scale-test")){const result=scaleChecks(makeChat,Number(process.argv[process.argv.indexOf("--scale-test")+1]??100000));console.log(JSON.stringify(result,null,2));if(result.failed.length)process.exitCode=1;}
+else if(process.argv.includes("--test")){
  const r=runChecks(),m=mediaChecks(),n=newChecks(makeChat),s=shareChecks(makeChat),p=notificationChecks(makeChat);console.log(JSON.stringify({engine:r,media:m,unlimitedPresence:n,sharing:s,notifications:p},null,2));if(r.failed.length||m.failed.length||n.failed.length||s.failed.length||p.failed.length)process.exitCode=1;
 }else{
  let push;

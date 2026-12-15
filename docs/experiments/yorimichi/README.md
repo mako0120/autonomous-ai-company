@@ -22,3 +22,6 @@ Authenticated server-sent events (SSE, not WebSocket) on loopback /events. One s
 
 ## Load and privacy hardening follow-up (2026-12-15)
 See LOAD_EVIDENCE.md. Exact previously saved SSE module exercised with 50, 1000 and 5000 concurrent actual loopback streams; peak 12500 targeted notifications at 5000 connections, p95 91.66ms (one short run; synthetic status callback, no full app). 17/17 module assertions rerun. Application 50-session cap unchanged. Added load runner and evidence, stopped push heartbeat on uncertain exit, bounded revealed photo cache, adapted optional browser test for push and photo. Inline JS syntax checked, full browser/HTTP chat integration remains unexecuted. No additional spend, no deployment, no 100k claim.
+
+## Session indexing follow-up (2026-12-15)
+See INDEX_EVIDENCE.md: removed full-session scans from ordinary touch/status/expiry path and ineligible waiting-bucket scans from matching. Exact pure-engine regression 88/88 + scale 18/18 in JS runtime; 100k synthetic session records and 50k rooms, one message per room, cross-room isolation, mass expiry. Not socket or browser load, no Node CLI run. Default cap 50 unchanged. New command --scale-test 100000. Production distributed design, safety review and full integration still pending.
