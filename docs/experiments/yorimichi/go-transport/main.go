@@ -61,7 +61,7 @@ func main() {
   MessageSizeLimit:16384,UseWriteBufferPool:true,
  })
  slots:=make(chan struct{},capacity)
- mux:=http.NewServeMux()
+ mux:=http.NewServeMux();registerPage(mux)
  mux.HandleFunc("/connection/websocket",func(w http.ResponseWriter,r *http.Request){
   if r.Host!=address{http.Error(w,"invalid host",http.StatusForbidden);return}
   select{case slots<-struct{}{}:defer func(){<-slots}();default:http.Error(w,"capacity",http.StatusServiceUnavailable);return}

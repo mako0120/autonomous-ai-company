@@ -24,8 +24,10 @@ try {
     } finally { $probe.Dispose() }
     Push-Location (Join-Path $PSScriptRoot '..\go-core')
     try { Invoke-Checked go @('test','-count=1','./...') } finally { Pop-Location }
+    Invoke-Checked node @('test-chat-client.mjs')
     Invoke-Checked go @('mod','tidy')
     Invoke-Checked go @('mod','verify')
+    Invoke-Checked go @('test','-count=1','./...')
     $exe = Join-Path $logs 'yorimichi-local.exe'
     Invoke-Checked go @('build','-o',$exe,'.')
     $proc = Start-Process -FilePath $exe -PassThru -RedirectStandardOutput (Join-Path $logs 'stdout.log') -RedirectStandardError (Join-Path $logs 'stderr.log')
