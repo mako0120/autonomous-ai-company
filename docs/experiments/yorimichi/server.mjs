@@ -6,6 +6,7 @@ import {mediaPolicy,mediaChecks} from "./media.mjs";
 import {sharePolicy,shareChecks} from "./share.mjs";
 import {createPush} from "./push.mjs";
 import {makeSessionIndex,scaleChecks} from "./session-index.mjs";
+import {capacityConfig,capacityChecks} from "./capacity-config.mjs";
 function makeChat({now:readClock=()=>Date.now(),id,choose=n=>Math.floor(Math.random()*n),limit=50,onChange=()=>{}}){
  let last=-Infinity,seq=0;const now=()=>last=Math.max(last,readClock());
  const users=new Map(),rooms=new Map(),index=makeSessionIndex(),media=mediaPolicy(),sharing=sharePolicy({now,id});
@@ -91,13 +92,15 @@ function newChecks(makeChat){
  return {total:rows.length,passed:rows.filter(x=>x.ok).length,failed:rows.filter(x=>!x.ok)};
 }
 function notificationChecks(makeChat){let t=0,n=0,notifications=[];const chat=makeChat({now:()=>t,id:()=>`synthetic-${++n}`,choose:()=>0,onChange:ids=>notifications.push([...ids])});const p={mode:"random",region:"none",sameRegion:false,language:"ja",interests:[],intent:"any"};const a=chat.session(true,p).token,b=chat.session(true,p).token,c=chat.session(true,p).token;const rows=[],ck=(name,ok)=>rows.push({name,ok:!!ok});chat.act(a,{action:"join"});ck("waiting no notice",notifications.length===0);const rid=chat.act(b,{action:"join"}).roomId;ck("join notifies waiting peer",JSON.stringify(notifications.pop())===JSON.stringify([a]));chat.act(a,{action:"send",roomId:rid,text:"test"});ck("send only peer",JSON.stringify(notifications.pop())===JSON.stringify([b]));chat.act(a,{action:"status"});chat.touch(a);ck("reads no notification",notifications.length===0);chat.act(c,{action:"send",roomId:rid,text:"fake"});ck("invalid no notification",notifications.length===0);chat.act(a,{action:"shareOpt",roomId:rid,enabled:true});ck("consent notifies peer",JSON.stringify(notifications.pop())===JSON.stringify([b]));chat.act(a,{action:"exit"});ck("exit notifies both",notifications.pop().sort().join() === [a,b].sort().join());ck("history gone",chat.act(b,{action:"status"}).messages.length===0);t+=46000;ck("expired touch",chat.touch(a)===null);return {total:rows.length,passed:rows.filter(v=>v.ok).length,failed:rows.filter(v=>!v.ok)};}
-if(process.argv.includes("--scale-test")){const result=scaleChecks(makeChat,Number(process.argv[process.argv.indexOf("--scale-test")+1]??100000));console.log(JSON.stringify(result,null,2));if(result.failed.length)process.exitCode=1;}
+if(process.argv.includes("--capacity-test")){const r=capacityChecks(makeChat);console.log(JSON.stringify(r,null,2));if(r.failed.length)process.exitCode=1;}
+else if(process.argv.includes("--scale-test")){const result=scaleChecks(makeChat,Number(process.argv[process.argv.indexOf("--scale-test")+1]??100000));console.log(JSON.stringify(result,null,2));if(result.failed.length)process.exitCode=1;}
 else if(process.argv.includes("--test")){
  const r=runChecks(),m=mediaChecks(),n=newChecks(makeChat),s=shareChecks(makeChat),p=notificationChecks(makeChat);console.log(JSON.stringify({engine:r,media:m,unlimitedPresence:n,sharing:s,notifications:p},null,2));if(r.failed.length||m.failed.length||n.failed.length||s.failed.length||p.failed.length)process.exitCode=1;
 }else{
+ const config=capacityConfig(process.env.YORIMICHI_MAX_SESSIONS);
  let push;
- const chat=makeChat({id:randomUUID,choose:randomInt,onChange:tokens=>push?.notify(tokens)});
- push=createPush({status:token=>chat.touch(token)});
+ const chat=makeChat({id:randomUUID,choose:randomInt,limit:config.sessions,onChange:tokens=>push?.notify(tokens)});
+ push=createPush({status:token=>chat.touch(token),maxStreams:config.streams});
  const html=readFileSync(new URL("./index.html",import.meta.url));
  const origin="http://127.0.0.1:8794";
  const server=createServer(async(req,res)=>{
@@ -119,8 +122,8 @@ else if(process.argv.includes("--test")){
    send(out.error?(out.error==="UNAUTHENTICATED"?401:out.error==="CAPACITY"||out.error==="SLOW_DOWN"?429:400):200,out);
   }catch{if(!res.headersSent)send(400,{error:"INVALID"});else res.end();}
  });
- server.requestTimeout=5000;server.headersTimeout=5000;server.maxConnections=100;
+ server.requestTimeout=5000;server.headersTimeout=5000;server.maxConnections=config.sockets;
  const cleanup=setInterval(()=>chat.stats(),5000);cleanup.unref();
  server.on("close",()=>push.stop());
- server.listen(8794,"127.0.0.1",()=>console.log("Local experiment: "+origin));
+ server.listen(8794,config.bind,()=>console.log("Local experiment: "+origin+" | sessions="+config.sessions+" streams="+config.streams+" sockets="+config.sockets));
 }
