@@ -39,3 +39,18 @@ Use a monotonic request identifier and a draft revision counter. Capture the inp
 - Re-run existing Node/contract/scope tests and confirm no regressions.
 - Independent reviewer checks the actual changed SHA; green CI alone is not a merge approval.
 - Do not merge or deploy until dependencies, security, privacy and founder approval gates are met.
+
+## Local server Host-header and DNS-rebinding acceptance gate (security addendum)
+
+This is a **potential** vulnerability identified in source review, not an exploited incident. The server binds loopback and serves an HTML-embedded dev bearer token. Binding alone does not guarantee protection against DNS rebinding when an unexpected hostname is accepted as `Host`.
+
+| ID | Setup and action | Expected outcome |
+| --- | --- | --- |
+| HOST-01 | Start server on an ephemeral loopback port. GET `/` with expected `Host: 127.0.0.1:<port>`. | Normal local UI loads and dev token works only in the intended origin. |
+| HOST-02 | Connect to 127.0.0.1:<port> but send `Host: attacker.example:<port>`. | Request rejected before any HTML/dev token is returned; no token in response. |
+| HOST-03 | Repeat unexpected Host on `/v1/entitlements` and `/v1/jobs`, with and without a valid dev token. | Rejected consistently before application routing; no API result leaks. |
+| HOST-04 | Send malformed, missing, alternate-port, or multi-valued Host headers. | Fail closed, except explicitly documented canonical local hosts. |
+| HOST-05 | From an actual browser with a controlled test hostname resolving to loopback, attempt to fetch the local HTML and read token. | Host validation blocks token retrieval regardless of browser private-network protections. |
+| HOST-06 | Send cross-origin state-changing POST with an untrusted Origin. | Denied if Origin checking is enabled; otherwise document why Host+token gating is sufficient for the local-only threat model. |
+
+Implementation is Claude-owned under `apps/`; tests must use only synthetic local data. No external attack target, no production deployment. These scenarios are **not yet executed**. Re-run the existing smoke, browser and scope tests after remediation.
