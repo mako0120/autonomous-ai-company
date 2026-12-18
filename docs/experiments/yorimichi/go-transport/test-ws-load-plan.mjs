@@ -26,7 +26,7 @@ for(let i=0;i<100;i++){
 const failure=fakeFleet(3);await assert.rejects(runFleet({users:8,rounds:1,...failure}),/connect failure/);assert.deepEqual(failure.counts(),{created:8,closed:8});
 // Deadline overrun must fail and close all connected peers (not silently pass a slow round).
 const slow=fakeFleet(-1,500);
-await assert.rejects(runFleet({users:8,rounds:1,...slow}),/assert/i);
+await assert.rejects(runFleet({users:8,rounds:1,...slow}),{name:'AssertionError'});
 assert.deepEqual(slow.counts(),{created:8,closed:8});
 // Latency samples must represent the synthetic RPC clock, not the round aggregate.
 const timed=fakeFleet(-1,3);
