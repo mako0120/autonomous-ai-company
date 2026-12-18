@@ -5,10 +5,12 @@ export class LatencyHistogram {
   constructor() {this.buckets=new Uint32Array(60001);this.count=0;this.overflow=0;}
   record(ms) {
     if(!Number.isFinite(ms)||ms<0)throw new RangeError('invalid latency');
-    const bucket=Math.min(60000,Math.round(ms));
+    // The overflow boundary uses the unrounded observation; 59999.9ms is not >=60s.
+    const overflow=ms>=60000;
+    const bucket=overflow?60000:Math.min(59999,Math.round(ms));
     if(this.buckets[bucket]===0xffffffff)throw new RangeError('bucket counter overflow');
     this.buckets[bucket]++;this.count++;
-    if(bucket===60000)this.overflow++;
+    if(overflow)this.overflow++;
   }
   percentile(p) {
     if(this.count===0||!Number.isFinite(p)||p<0||p>1)throw new RangeError('invalid percentile');
