@@ -23,3 +23,9 @@ node --test load-evidence-gate.test.mjs
 Observed TAP summary: **9 tests, 9 passed, 0 failed**, duration ~122ms. Coverage includes complete lifecycle, missing ACK, excessive latency/lateness, missing metrics/overflow, invalid thresholds, no evidence, forged round percentile, fractional counters and negative durations.
 
 Scope: this is a reconstructed-source unit test, **not a Git checkout**, CI run, real WebSocket benchmark, or full Go integration test. Results should be independently reproduced against the checked-out PR head before merge.
+
+## Bounded histogram regression found and fixed
+
+Reconstructed the exact `latency-histogram.mjs` and `latency-histogram.test.mjs` from the branch in the same local Node 22.16.0 workspace. First run: **3 passed / 1 failed**. The million-sample test expected p99=99 for a uniform 0..99 distribution, but the implemented nearest-rank definition correctly returns **98** (rank 990,000 is the last 98 bucket). Fixed the incorrect test expectation in the branch. Reran both histogram and evidence-gate suites together: **13 passed / 0 failed**, ~141ms.
+
+Scope: local reconstructed source and tests, not a repository checkout, CI, Go integration, or a real WebSocket load run.
