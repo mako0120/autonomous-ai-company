@@ -1,0 +1,126 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YORIMICHI | よりみち</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f8f4ed;color:#283a35;font:16px/1.65 system-ui,sans-serif}main{max-width:620px;margin:auto;padding:24px 18px}h1{font-size:38px;letter-spacing:-1px;margin:10px 0 0}small,.muted{color:#58655b}section{background:#fff;border:1px solid #ddd7cb;border-radius:18px;padding:20px;margin:16px 0}button,input,select{font:inherit}button,select{border:1px solid #b5c0b6;background:white;color:#283a35;border-radius:10px;padding:10px 12px}button{cursor:pointer}button.primary{background:#285e49;color:white;border-color:#285e49}button.exit{color:#9d322b;border-color:#9d322b}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #bf7434}#log{height:250px;overflow:auto;background:#f7f8f5;padding:12px;border-radius:12px}#log p{white-space:pre-wrap;overflow-wrap:anywhere;padding:9px 12px;border-radius:12px;background:#e6ece5;margin:8px 0;max-width:88%}#log p.mine{margin-left:auto;background:#285e49;color:white}#text{width:100%;border:1px solid #b5c0b6;border-radius:10px;padding:10px;margin:10px 0}nav,.tags{display:flex;flex-wrap:wrap;gap:8px}label{display:block;margin:8px 0}.tags label{border:1px solid #ddd7cb;border-radius:8px;padding:3px 8px;margin:0}select{max-width:100%}#status{font-weight:700}.muted,footer{font-size:13px}[hidden]{display:none!important}
+
+#chat{padding:14px;background:#eef4ef}#log{height:clamp(260px,45dvh,520px);background:#dbe8df}#log p{width:fit-content;background:white;box-shadow:0 1px 2px #0001}#log p.mine{background:#c6efac;color:#213a22}#composer{display:flex;align-items:center;gap:7px;background:#fff;padding:9px;border-radius:16px;position:sticky;bottom:0}#composer input#text{flex:1;min-width:0;margin:0;border:0}#composer button{flex-shrink:0}#log img{display:block;max-width:100%;max-height:240px;border-radius:8px}#mediaStatus{font-size:12px;color:#58655b}#photoConsent{margin:0 4px 0 0}@media(max-width:480px){main{padding:12px}#chat{padding:10px}#composer{padding:6px;gap:4px}#composer button{padding:8px}}
+
+#topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:5;background:#f8f4ed;padding:8px 0}#presence{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#285e49;font-weight:600;font-size:13px}#presence i{width:8px;height:8px;background:#a0a9a3;border-radius:50%}#presence[data-live=true] i{background:#2c955c}#historyNote{font-size:12px;color:#58655b;text-align:center}
+</style></head><body><main><header id="topbar"><small>YORIMICHI / HUMAN ONLY</small><span id="presence" data-live="false" title="45秒以内に通信した参加セッション数。人数の厳密な本人確認ではありません"><i aria-hidden="true"></i><span id="onlineCount" role="status">接続確認中</span></span></header><h1>よりみち。</h1><p>匿名だからこそ、話せることがある。</p><p class="muted">名前も肩書きもいらない。誰かに話したい気持ちを、そのまま。会話は初期設定で非公開、退出すると消えます。</p><p class="muted">メッセージは回数・会話時間の上限なし。連投対策と履歴保持量の制限はあります。</p>
+<section id="settings"><strong>匿名マッチング設定</strong><p class="muted">登録・AI・料金なし。試作のため実際の個人情報を入力しないでください。地域は相手に表示されません。</p>
+<label for="mode">マッチ方法</label><select id="mode"><option value="random">ランダム</option><option value="personal">好みの近い人を優先</option></select>
+<label for="region">住んでいる地域（任意・広域のみ）</label><select id="region"><option value="none">設定しない</option><option value="hokkaido">北海道</option><option value="tohoku">東北</option><option value="kanto">関東</option><option value="chubu">中部</option><option value="kinki">近畿</option><option value="chugoku">中国</option><option value="shikoku">四国</option><option value="kyushu">九州・沖縄</option><option value="overseas">海外</option></select>
+<label><input type="checkbox" id="same"> 同じ地域の相手だけ（相手の条件も尊重）</label>
+<label for="language">会話言語</label><select id="language"><option value="ja">日本語</option><option value="en">英語</option><option value="any">どちらでも</option></select>
+<label>興味（最大5つ）</label><div class="tags"><label><input type="checkbox" name="interest" value="food">グルメ</label><label><input type="checkbox" name="interest" value="travel">旅行</label><label><input type="checkbox" name="interest" value="music">音楽</label><label><input type="checkbox" name="interest" value="games">ゲーム</label><label><input type="checkbox" name="interest" value="movies">映画</label><label><input type="checkbox" name="interest" value="study">勉強</label><label><input type="checkbox" name="interest" value="work">仕事</label><label><input type="checkbox" name="interest" value="sports">スポーツ</label><label><input type="checkbox" name="interest" value="daily">日常</label></div>
+<label for="intent">話したい内容</label><select id="intent"><option value="any">おまかせ</option><option value="casual">雑談</option><option value="hobby">趣味の話</option><option value="study">勉強・仕事</option><option value="listen">話を聞いてほしい</option><option value="vent">本音を話したい</option></select>
+<div id="age"><label><input type="checkbox" id="adult"> 18歳以上で、勧誘・嫌がらせ・個人情報交換・交際目的利用禁止に同意</label><small>自己申告のみ。年齢確認ではありません。</small></div><p><button class="primary" id="start">条件を設定して会話をはじめる</button></p></section>
+<section id="chat" hidden><p id="status" role="status"></p><p id="partner" class="muted"></p><button class="exit" id="exit">今すぐ退出</button><p id="historyNote" hidden>件数・容量の上限に達したため、古い履歴は消去されました。</p><div id="log" role="log" aria-label="会話"></div><label><input type="checkbox" id="photoConsent" disabled> この会話で写真を受け取る（双方同意・試作のみ）</label><p id="mediaStatus">写真は自動表示されません</p><div id="composer"><button id="attach" aria-label="写真を選択" disabled>＋</button><input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" hidden><input aria-label="メッセージ" id="text" maxlength="500" autocomplete="off" placeholder="メッセージを入力" disabled><button class="primary" id="send" disabled>送信</button></div><nav><button id="join">次の相手を探す</button><button id="edit">条件を変更</button><button id="block">ブロック</button></nav><details id="shareSettings"><summary>𝕏 会話の共有（任意）</summary><label><input type="checkbox" id="shareOpt" disabled> この部屋では双方の発言を共有してもよい（相手も設定した場合のみ）</label><nav><button id="shareOwn" disabled>自分の発言を共有</button><button id="sharePropose" disabled>双方の会話を共有</button></nav><section id="sharePanel" hidden><strong>公開する文章の確認</strong><p class="muted">自分の発言はすぐ共有できます。双方の会話は共有可能モードでのみ共有できます。氏名・連絡先・特定につながる情報がないか確認してください。写真は含みません。</p><pre id="sharePreview" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><p id="shareState" role="status"></p><nav><button id="shareDecline">閉じる</button><button id="shareOpen" disabled>𝕏 投稿画面へ</button><button id="shareCopy" disabled>文章をコピー</button></nav><p class="muted">投稿はXで自分で確定。投稿済みの内容は退出しても消えません。</p></section></details><p id="error" role="status" class="muted"></p></section>
+<section><strong>☕ コーヒー一杯で応援</strong><p class="muted">任意の支援枠（未接続）。支援なしでも全機能無料です。</p></section><section><small>広告枠・掲載準備中</small><p>無料で参加できるキャンペーン</p><p class="muted">紹介報酬・参加条件は公式確認後に明示します。現在有効な広告リンクはありません。</p></section><footer>ローカル試作。テキストの総送信回数制限なし。直近最大200件を容量の範囲で保持し、会話終了・接続期限切れで消去。通報機能・通報履歴の保存なし。ブロックと退出は利用できます。公開前に別途安全対策・運営への連絡手段が必要です。</footer></main><script>
+let token=null,roomId=null,state="idle",starting=false,exiting=false,timer=null,epoch=0,photoReady=false;const revealed=new Map();let currentShare=null,shareEnabled=false,sending=false,photoChanging=false,shareChanging=false,logSignature="";
+const $=id=>document.getElementById(id);
+function makeRequestLane({context,pause=()=>new Promise(r=>setTimeout(r,20)),limit=8,onFull=()=>{}}){
+ let active=false,pending=0;
+ const same=(a,b,room)=>a.token===b.token&&a.epoch===b.epoch&&!b.exiting&&(!room||a.roomId===b.roomId);
+ async function run(task,{poll=false,room=true}={}){
+  const captured=context();if(!captured.token||captured.exiting)return null;
+  if(poll&&(active||pending))return null;
+  if(!poll&&pending>=limit){onFull();return null;}
+  if(!poll)pending++;
+  let acquired=false;
+  try{
+   while(active){await pause();if(!same(captured,context(),room))return null;}
+   if(!same(captured,context(),room))return null;
+   active=true;acquired=true;
+   const fresh=()=>same(captured,context(),room);
+   return await task(captured,fresh);
+  }finally{if(acquired)active=false;if(!poll)pending--;}
+ }
+ return {run,active:()=>active,pending:()=>pending};
+}
+const lane=makeRequestLane({context:()=>({token,roomId,epoch,exiting}),onFull:()=>{$("error").textContent="処理が混み合っています。少し待って再操作してください。";}});
+let presenceSeen=0,presenceBusy=false;
+function showPresence(n){if(!Number.isSafeInteger(n)||n<0)return;presenceSeen=Date.now();$("presence").dataset.live="true";$("onlineCount").textContent=n.toLocaleString("ja-JP")+"人接続中"+(location.port!=="8794"?"（この区画）":"");}
+function unavailablePresence(){presenceSeen=0;$("presence").dataset.live="false";$("onlineCount").textContent="接続数確認不可";}
+async function refreshPresence(){if(presenceBusy)return;presenceBusy=true;try{const r=await fetch("/presence",{cache:"no-store",signal:AbortSignal.timeout(5000)});if(!r.ok)throw Error("presence");const data=await r.json();if(!Number.isSafeInteger(data.onlineSessions)||data.onlineSessions<0)throw Error("invalid presence");showPresence(data.onlineSessions);}catch{unavailablePresence();}finally{presenceBusy=false;}}
+refreshPresence();setInterval(()=>{if(Date.now()-presenceSeen>15000)unavailablePresence();if(!token||state==="unknown")refreshPresence();},10000);
+
+// Notifications contain no chat payload. Fetch authenticated state when dirty.
+let pushAbort=null,pushLive=false,dirty=true,refreshing=false,lastSnapshot=0,ackPending=0,ackDone=0,historyCache=[],cacheRoom=null;
+function stopPush(){pushAbort?.abort();pushAbort=null;pushLive=false;dirty=true;}
+function startPush(){
+ stopPush();if(!token)return;
+ const activeToken=token,controller=new AbortController();pushAbort=controller;
+ const valid=()=>pushAbort===controller&&token===activeToken&&!controller.signal.aborted;
+ (async()=>{
+  while(valid()){
+   let reader=null,watchdog=null;
+   const attempt=new AbortController();
+   const cancel=()=>attempt.abort();
+   controller.signal.addEventListener("abort",cancel,{once:true});
+   const arm=()=>{clearTimeout(watchdog);watchdog=setTimeout(cancel,20000);};
+   try{
+    arm();
+    const r=await fetch("/events",{headers:{Authorization:"Bearer "+activeToken},cache:"no-store",signal:attempt.signal});
+    if(!r.ok||!r.body)throw Error("stream unavailable");
+    reader=r.body.getReader();const decoder=new TextDecoder();let buf="";
+    pushLive=true;dirty=true;
+    while(valid()){
+     const part=await reader.read();if(part.done)break;arm();
+     buf+=decoder.decode(part.value,{stream:true});if(buf.length>16384)throw Error("stream frame limit");
+     let at;while((at=buf.indexOf("\n\n"))>=0){
+      const frame=buf.slice(0,at);buf=buf.slice(at+2);
+      if(!valid())break;
+      if(frame.startsWith("event: change\n"))dirty=true;
+      if(frame.startsWith("event: expired\n")){dirty=true;cancel();break;}
+      if(frame.startsWith("event: presence\n")){const line=frame.split("\n").find(x=>x.startsWith("data: "));if(line)showPresence(JSON.parse(line.slice(6)).onlineSessions);}
+     }
+    }
+   }catch{}finally{clearTimeout(watchdog);controller.signal.removeEventListener("abort",cancel);try{await reader?.cancel();}catch{}if(valid()){pushLive=false;dirty=true;}}
+   if(valid())await new Promise(r=>setTimeout(r,2000));
+  }
+ })();
+}
+async function refreshChat(){
+ if(!token||exiting||state==="unknown"||refreshing)return;
+ const interval=pushLive?30000:2000;
+ if(ackPending<=ackDone&&!dirty&&Date.now()-lastSnapshot<interval)return;
+ if(lane.active()||lane.pending())return;
+ refreshing=true;
+ try{if(roomId&&ackPending>ackDone){const rid=roomId,through=ackPending;const result=await act("ack",{through,compact:true},()=>{});if(roomId===rid&&result?.roomId===rid&&result.ackThrough===through)ackDone=Math.max(ackDone,through);else if(result?.error==="STALE_ROOM"){ackPending=ackDone=0;dirty=true;}else dirty=true;}else{dirty=false;const result=await act("status");if(result&&!result.error)lastSnapshot=Date.now();else dirty=true;}}
+ finally{refreshing=false;}
+}
+
+const tagNames={food:"グルメ",travel:"旅行",music:"音楽",games:"ゲーム",movies:"映画",study:"勉強",work:"仕事",sports:"スポーツ",daily:"日常"};
+const profile=()=>({mode:$("mode").value,region:$("region").value,sameRegion:$("same").checked,language:$("language").value,interests:[...document.querySelectorAll('[name=interest]:checked')].map(x=>x.value),intent:$("intent").value});
+async function post(path,body){const headers={"Content-Type":"application/json"};if(token)headers.Authorization="Bearer "+token;const r=await fetch(path,{method:"POST",headers,body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(6000)});return r.json();}
+function controls(){for(const x of ["send","text","block"])$(x).disabled=exiting||state!=="matched";$("join").disabled=exiting||state!=="idle";$("edit").disabled=exiting||state!=="idle";$("exit").disabled=!token;$("send").disabled=exiting||state!=="matched"||sending;$("photoConsent").disabled=exiting||state!=="matched"||photoChanging;$("attach").disabled=exiting||state!=="matched"||!photoReady||photoChanging;$("shareOpt").disabled=exiting||state!=="matched"||shareChanging;$("shareOwn").disabled=exiting||state!=="matched"||shareChanging;$("sharePropose").disabled=exiting||state!=="matched"||!shareEnabled||shareChanging;updateShareControls();}
+function clear(){historyCache=[];cacheRoom=null;ackPending=ackDone=0;logSignature="";shareEnabled=false;$("shareOpt").checked=false;$("shareSettings").open=false;renderShare(null);roomId=null;state="idle";photoReady=false;revealed.clear();$("photoConsent").checked=false;$("photoFile").value="";$("log").replaceChildren();$("historyNote").hidden=true;$("text").value="";$("partner").textContent="";controls();}
+function mergeHistory(cache,cachedRoom,r){
+ if(!Array.isArray(r.messages))throw Error("invalid snapshot");
+ if(!r.delta)return r.messages;
+ if(cachedRoom!==r.roomId||!Number.isSafeInteger(r.historyFrom)||!Number.isSafeInteger(r.receiveThrough))throw Error("delta base missing");
+ const joined=[...cache.filter(m=>m.kind==="text"&&m.seq>=r.historyFrom),...r.messages];
+ if(joined.length>200||joined.length!==r.receiveThrough-r.historyFrom+1||joined.some((m,i)=>m.kind!=="text"||m.seq!==r.historyFrom+i))throw Error("delta gap");
+ return joined;
+}
+function render(r){if(r.error){$("error").textContent=r.error==="UNAUTHENTICATED"?"接続期限が切れました。再読込してください。":r.error==="SLOW_DOWN"?"少し時間をおいてください。":r.error==="RECEIVER_BUSY"?"相手への配送を待っています。入力内容は残しています。少し時間をおいて再送してください。":r.error;if(r.error==="UNAUTHENTICATED"){clearInterval(timer);stopPush();token=null;clear();$("join").disabled=true;$("edit").disabled=true;refreshPresence();}return;}try{historyCache=mergeHistory(historyCache,cacheRoom,r);cacheRoom=r.roomId;r={...r,messages:historyCache};}catch{historyCache=[];cacheRoom=null;dirty=true;throw Error("履歴を再取得します");}if(roomId!==r.roomId){ackPending=ackDone=0;logSignature="";$("text").value="";revealed.clear();$("shareSettings").open=false;}roomId=r.roomId;state=r.state;shareEnabled=!!r.shareEnabled;$("shareOpt").checked=!!r.shareOpt;renderShare(r.share??null);showPresence(r.onlineSessions);$("historyNote").hidden=!r.historyTrimmed;photoReady=!!r.photoReady;$("photoConsent").checked=!!r.photoConsent;if(!photoReady)revealed.clear();else{const ids=new Set(r.messages.filter(m=>m.kind==="photo").map(m=>m.id));for(const key of revealed.keys())if(!ids.has(key))revealed.delete(key);}$("mediaStatus").textContent=photoReady?"写真送信可能・表示は任意":"双方の同意が必要";$("status").textContent=state==="matched"?"相手とつながりました":state==="waiting"?"相手を探しています。AIによる代理応答はありません。":"会話していません";$("partner").textContent=r.peerAlias?"相手："+r.peerAlias+(r.commonInterests.length?" / 共通の興味："+r.commonInterests.map(t=>tagNames[t]).join("・"):""):"あなた："+r.alias;controls();const log=$("log");const signature=JSON.stringify([roomId,r.messages,photoReady,[...revealed.keys()]]);if(signature===logSignature)return;logSignature=signature;const atBottom=log.scrollHeight-log.clientHeight-log.scrollTop<48,oldTop=log.scrollTop;log.replaceChildren(...r.messages.map(m=>{const p=document.createElement("p");p.className=m.mine?"mine":"";if(m.kind==="photo"){const saved=revealed.get(m.id);if(saved&&photoReady){const img=document.createElement("img");img.alt="会話中の写真";img.src="data:image/jpeg;base64,"+saved;p.append(img);}else{const b=document.createElement("button");b.type="button";b.textContent=m.mine?"送った写真を表示":"写真を表示（任意）";b.disabled=!photoReady;b.onclick=()=>revealPhoto(m.id);p.append(b);}}else p.textContent=m.text;return p;}));log.scrollTop=atBottom?log.scrollHeight:oldTop;if(roomId&&Number.isSafeInteger(r.receiveThrough))ackPending=Math.max(ackPending,r.receiveThrough);}
+async function act(action,extra={},handle=null){
+ return lane.run(async(c,fresh)=>{try{const last=historyCache.filter(m=>m.kind==="text").at(-1)?.seq;const cursor=(action==="send"||action==="status")&&cacheRoom===c.roomId&&c.roomId&&Number.isSafeInteger(last)?{roomId:c.roomId,seq:last}:undefined;const r=await post("/action",{action,roomId:c.roomId,...extra,...(cursor?{cursor}:{})});if(!fresh())return null;if(action!=="status"&&action!=="ack"&&!r.error)$("error").textContent="";if(action==="ack"&&r.error)return r;if(handle&&!r.error)await handle(r,fresh);else render(r);return r;}catch{if(fresh())$("error").textContent="通信に失敗しました。再操作してください。";return null;}},{poll:action==="status",room:action!=="status"});
+}
+let pendingExitRoom=null;
+async function exitNow(){if(!token||exiting)return;if(state!=="unknown")pendingExitRoom=roomId;exiting=true;epoch++;stopPush();clear();$("status").textContent="退出処理中（画面は消去済み）";try{while(lane.active())await new Promise(r=>setTimeout(r,20));const r=await post("/action",{action:"exit",...(pendingExitRoom?{roomId:pendingExitRoom}:{})});if(r.error){if(r.error==="UNAUTHENTICATED"){stopPush();token=null;clearInterval(timer);exiting=false;clear();$("status").textContent="接続期限切れ";$("join").disabled=true;$("edit").disabled=true;return;}throw Error(r.error);}pendingExitRoom=null;exiting=false;render(r);startPush();$("status").textContent="退出しました";}catch(e){$("status").textContent=e.message==="STALE_ROOM"?"対象の会話は既に終了しました。再読み込みしてください。":"通信未確認。もう一度退出を押してください。";exiting=false;state="unknown";controls();}}
+$("start").onclick=async()=>{if(starting||exiting)return;starting=true;try{const p=profile();if(p.interests.length>5||(p.sameRegion&&p.region==="none")){alert("興味は最大5つ。同地域指定には地域設定が必要です。");return;}if(token){const r=await act("profile",{profile:p});if(!r||r.error)return;}else{try{const r=await post("/session",{adult:$("adult").checked,profile:p});if(!r.token){alert(r.error==="AGE_REQUIRED"?"年齢・ルールへの同意が必要です。":"接続できません。設定を確認してください。");return;}token=r.token;startPush();timer=setInterval(refreshChat,250);}catch{alert("通信に失敗しました。");return;}}$("settings").hidden=true;$("chat").hidden=false;$("age").hidden=true;await act("join");}finally{starting=false;}};
+$("join").onclick=()=>act("join");$("exit").onclick=exitNow;$("edit").onclick=()=>{if(state==="idle"&&!lane.pending()&&!exiting){$("settings").hidden=false;$("chat").hidden=true;}else $("error").textContent="処理が終わってから条件を変更してください。";};$("block").onclick=()=>act("block");
+function updateShareControls(){const disabled=exiting||state!=="matched"||shareChanging;const s=currentShare;$("shareDecline").disabled=disabled||!s;$("shareOpen").disabled=disabled||!s||!s.ready;$("shareCopy").disabled=disabled||!s||!s.ready;}
+function renderShare(s){const isNew=s&&s.id!==currentShare?.id;currentShare=s;if(isNew)$("shareSettings").open=true;$("sharePanel").hidden=!s;$("sharePreview").textContent=s?.text??"";$("shareState").textContent=s?(s.scope==="own"?"自分の発言のみ":"共有可能モード・双方の発言"):"";updateShareControls();}
+$("shareOpt").onchange=async()=>{if(shareChanging)return;const enabled=$("shareOpt").checked;shareChanging=true;if(!enabled){shareEnabled=false;renderShare(null);}controls();try{const r=await act("shareOpt",{enabled});if(!r||r.error)$("error").textContent="共有設定の変更を確認できません。再度確認してください。";}finally{shareChanging=false;controls();}};
+$("shareOwn").onclick=()=>act("sharePropose",{scope:"own"});
+$("sharePropose").onclick=()=>act("sharePropose",{scope:"both"});
+$("shareDecline").onclick=async()=>{if(!currentShare||shareChanging)return;const shareId=currentShare.id;shareChanging=true;renderShare(null);controls();try{const r=await act("shareCancel",{shareId});if(!r||r.error)$("error").textContent="拒否・取り消しの確認ができません。退出もできます。";}finally{shareChanging=false;controls();}};
+async function exportShare(copy){if(!currentShare?.ready||shareChanging||exiting||!roomId)return;const s=currentShare,rid=roomId;if(!confirm(copy?"共有する文章をコピーします。":"共有する文章をXへ渡します。このページから移動します。"))return;await act("shareExport",{shareId:s.id},async(r,fresh)=>{if(!fresh()||shareChanging||currentShare?.id!==s.id||r.roomId!==rid||r.shareText!==s.text){$("error").textContent="共有できません。同意・有効期限を確認してください。";return;}if(copy){await navigator.clipboard.writeText(r.shareText);if(fresh())$("error").textContent="コピーしました。";}else location.assign("https://twitter.com/intent/tweet?text="+encodeURIComponent(r.shareText));});}
+$("shareOpen").onclick=()=>exportShare(false);$("shareCopy").onclick=()=>exportShare(true);
+async function send(){const value=$("text").value;if(!value.trim()||sending)return;sending=true;controls();try{const r=await act("send",{text:value});if(r&&!r.error&&$("text").value===value)$("text").value="";}finally{sending=false;controls();}}
+async function revealPhoto(photoId){if(!token||exiting||!photoReady||photoChanging)return;const rid=roomId;await act("photoGet",{photoId},async(r,fresh)=>{if(fresh()&&photoReady&&!photoChanging&&r.photo&&r.roomId===rid)revealed.set(photoId,r.photo);});await act("status");}
+$("photoConsent").onchange=async()=>{if(photoChanging)return;const enabled=$("photoConsent").checked;photoChanging=true;if(!enabled){revealed.clear();photoReady=false;logSignature="";$("log").replaceChildren();}controls();try{const r=await act("photoConsent",{enabled});if(!r||r.error)$("error").textContent="写真設定の変更を確認できません。再度確認してください。";}finally{photoChanging=false;controls();}};
+$("attach").onclick=()=>$("photoFile").click();$("photoFile").onchange=async()=>{const file=$("photoFile").files[0];$("photoFile").value="";const rid=roomId,gen=epoch;if(!file||!photoReady||!rid)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024){$("error").textContent="JPEG・PNG・WebPの8MB以内を選択してください。";return;}try{const bitmap=await createImageBitmap(file);const canvas=document.createElement("canvas"),ratio=Math.min(1,1024/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();let data=canvas.toDataURL("image/jpeg",.7).split(",")[1];if(data.length>136536)data=canvas.toDataURL("image/jpeg",.4).split(",")[1];if(data.length>136536)throw Error("size");if(gen!==epoch||rid!==roomId||!photoReady||photoChanging)return;if(!confirm("この写真を相手に送信しますか？相手は保存・撮影できる可能性があります。"))return;if(gen!==epoch||rid!==roomId||!photoReady||photoChanging)return;const r=await act("photoSend",{data});if(!r)$("error").textContent="送信できませんでした。再度選択してください。";}catch{$("error").textContent="写真を処理できません。小さい画像を選んでください。";}};
+$("send").onclick=send;$("text").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();send();}});
+</script></body></html>
