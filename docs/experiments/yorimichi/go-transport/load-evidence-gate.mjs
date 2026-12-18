@@ -1,0 +1,24 @@
+// Deterministic post-run evidence gate. Not a substitute for real socket testing.
+export function assessLoad(result,{maxRpcP99Ms=1000,maxRoundP99Ms=10000,maxLatenessMs=1000}={}) {
+ const failures=[];
+ const positive=(x)=>Number.isFinite(x)&&x>=0;
+ if(!result||!Number.isSafeInteger(result.users)||result.users<4||result.users>5000||result.users%2)failures.push('invalid user count');
+ if(!result||!Number.isSafeInteger(result.rooms)||result.rooms*2!==result.users)failures.push('invalid room count');
+ if(!result||!Number.isSafeInteger(result.sends)||result.sends<1||result.reads!==result.sends||result.acks!==result.sends||result.sends%result.users!==0)failures.push('incomplete message lifecycle');
+ if(!result||!Array.isArray(result.roundMs)||result.roundMs.length!==result.sends/result.users||!result.roundMs.every(positive))failures.push('missing round samples');
+ for(const key of ['admissionMs','elapsedMs','roundP50Ms','roundP95Ms','roundP99Ms','maxScheduleLatenessMs']){
+  if(!positive(result?.[key]))failures.push('invalid '+key);
+ }
+ if(!positive(maxRpcP99Ms)||!positive(maxRoundP99Ms)||!positive(maxLatenessMs))throw new RangeError('invalid thresholds');
+ if(result?.roundP99Ms>maxRoundP99Ms)failures.push('round p99 threshold exceeded');
+ if(result?.maxScheduleLatenessMs>maxLatenessMs)failures.push('schedule lateness threshold exceeded');
+ for(const method of ['send','read','ack']){
+  const v=result?.rpcLatencyMs?.[method];
+  if(!v||v.count!==result.sends||!positive(v.p50)||!positive(v.p95)||!positive(v.p99)||!positive(v.overflow)||v.overflow>v.count||v.precisionMs!==1||v.p50>v.p95||v.p95>v.p99){
+   failures.push('invalid '+method+' latency evidence');continue;
+  }
+  if(v.overflow>0)failures.push(method+' latency overflow');
+  if(v.p99>maxRpcP99Ms)failures.push(method+' p99 threshold exceeded');
+ }
+ return {pass:failures.length===0,failures,users:result?.users??null,rounds:result?.roundMs?.length??null,thresholds:{maxRpcP99Ms,maxRoundP99Ms,maxLatenessMs}};
+}
