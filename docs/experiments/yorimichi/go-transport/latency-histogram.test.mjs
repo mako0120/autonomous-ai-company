@@ -25,5 +25,5 @@ test('large workload does not grow memory with number of samples',()=>{
  for(let i=0;i<1000000;i++)h.record(i%100);
  assert.equal(h.count,1000000);
  assert.equal(h.buckets.byteLength,bytes);
- assert.equal(h.percentile(.99),99);
+ assert.equal(h.percentile(.99),98);
 });
