@@ -27,3 +27,14 @@ test('large workload does not grow memory with number of samples',()=>{
  assert.equal(h.buckets.byteLength,bytes);
  assert.equal(h.percentile(.99),98);
 });
+
+test('sub-60s values never count as overflow after rounding',()=>{
+ const h=new LatencyHistogram();
+ h.record(59999.49);h.record(59999.5);h.record(59999.999);
+ assert.equal(h.count,3);
+ assert.equal(h.overflow,0);
+ assert.equal(h.percentile(1),59999);
+ h.record(60000);
+ assert.equal(h.overflow,1);
+ assert.equal(h.percentile(1),60000);
+});
