@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {Wire} from './chat-client.mjs';
+import {LatencyHistogram} from './latency-histogram.mjs';
 const endpoint='ws://127.0.0.1:8796/connection/websocket';
 const health='http://127.0.0.1:8796/health';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -24,10 +25,10 @@ async function batches(count,concurrency,fn) {
 export async function runFleet({users,rounds,makePeer,wait=sleep,clock=()=>performance.now(),interval=10000,log=console.log}) {
   if(!Number.isInteger(users)||users<4||users>5000||users%2||!Number.isInteger(rounds)||rounds<1||rounds>1080)throw new Error('invalid workload');
   const peers=[],pairs=[];let sends=0,reads=0,acks=0,checks=0;
-  const rpcLatency={send:[],read:[],ack:[]};
+  const rpcLatency={send:new LatencyHistogram(),read:new LatencyHistogram(),ack:new LatencyHistogram()};
   const measuredRpc=async(peer,method,args)=>{
     const began=clock();
-    try {return await peer.rpc(method,args);} finally {rpcLatency[method].push(Math.max(0,clock()-began));}
+    try {return await peer.rpc(method,args);} finally {rpcLatency[method].record(Math.max(0,clock()-began));}
   };
   const check=(x)=>{assert.ok(x);checks++;};
   const start=clock();
@@ -59,7 +60,7 @@ export async function runFleet({users,rounds,makePeer,wait=sleep,clock=()=>perfo
     check(sends===users*rounds&&reads===sends&&acks===sends);
     // Explicit leave verifies both peers lose room access before socket teardown.
     await batches(pairs.length,32,async i=>{const {a,b,scope}=pairs[i];await a.rpc('leave',{scope});const state=(await b.rpc('status')).state;check(state.phase==='idle'&&!state.scope);await assert.rejects(b.rpc('read',{scope}));checks++;});
-    return {users,rooms:pairs.length,sends,reads,acks,checks,admissionMs:Math.round(admission),roundMs:durations,roundP50Ms:percentile(durations,.50),roundP95Ms:percentile(durations,.95),roundP99Ms:percentile(durations,.99),maxScheduleLatenessMs:Math.round(Math.max(...lateness)),rpcLatencyMs:Object.fromEntries(Object.entries(rpcLatency).map(([method,samples])=>[method,{count:samples.length,p50:percentile(samples,.50),p95:percentile(samples,.95),p99:percentile(samples,.99)}])),elapsedMs:Math.round(clock()-start)};
+    return {users,rooms:pairs.length,sends,reads,acks,checks,admissionMs:Math.round(admission),roundMs:durations,roundP50Ms:percentile(durations,.50),roundP95Ms:percentile(durations,.95),roundP99Ms:percentile(durations,.99),maxScheduleLatenessMs:Math.round(Math.max(...lateness)),rpcLatencyMs:Object.fromEntries(Object.entries(rpcLatency).map(([method,histogram])=>[method,histogram.summary()])),elapsedMs:Math.round(clock()-start)};
   }finally{for(const p of peers)p?.close();}
 }
 async function main(){
