@@ -32,3 +32,20 @@ test('invalid configurations and out-of-order arrival fail closed',()=>{
   assert.throws(()=>simulateAdmission({arrivals:[0],maxQueued:0}),RangeError);
   assert.throws(()=>simulateAdmission({arrivals:[0],maxWaitMs:-1}),RangeError);
 });
+
+test('burst with constrained deadline sheds excess without claiming delivery',()=>{
+  const r=simulateAdmission({arrivals:[...simultaneous(100000)],ratePerSecond:10000,maxQueued:20000,maxWaitMs:500});
+  assert.equal(r.admitted,5000);
+  assert.equal(r.rejectedDeadline,95000);
+  assert.equal(r.rejectedCapacity,0);
+  assert.equal(r.lastCompletionMs,500);
+});
+test('retry storm remains bounded even when offered load exceeds service rate',()=>{
+  const arrivals=Array.from({length:100000},(_,i)=>Math.floor(i/1000));
+  const r=simulateAdmission({arrivals,ratePerSecond:10000,maxQueued:20000,maxWaitMs:2000});
+  assert.equal(r.attempted,100000);
+  assert.equal(r.admitted+r.rejectedCapacity+r.rejectedDeadline,100000);
+  assert.ok(r.maxBacklog<=20000);
+  assert.ok(r.maxWaitObservedMs<=2000);
+  assert.ok(r.admitted<r.attempted);
+});
