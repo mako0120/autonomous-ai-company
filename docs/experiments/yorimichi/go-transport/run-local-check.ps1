@@ -31,9 +31,12 @@ try {
     try { Invoke-Checked go @('test','-count=1','./...') } finally { Pop-Location }
     Invoke-Checked node @('test-chat-client.mjs')
     Invoke-Checked node @('test-ws-load-plan.mjs')
+    Invoke-Checked node @('--test','test-ws-load-metrics.test.mjs')
+    Invoke-Checked node @('--test','..\\burst-admission.test.mjs')
     Invoke-Checked go @('mod','tidy')
     Invoke-Checked go @('mod','verify')
     Invoke-Checked go @('test','-count=1','./...')
+    Invoke-Checked go @('test','-race','-count=1','./...')
     $exe = Join-Path $logs 'yorimichi-local.exe'
     Invoke-Checked go @('build','-o',$exe,'.')
     $env:YORIMICHI_CAPACITY = [string][Math]::Max(256,$LoadClients)
