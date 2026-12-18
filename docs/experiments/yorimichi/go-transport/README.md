@@ -33,3 +33,22 @@ From a fresh checkout on the founder Windows machine, in go-transport, run & .\r
 ## Atomic state-and-history sync
 A connection-bound sync RPC combines status and delta read under the same hub lock, avoiding a state/read split race. A different or missing scope resets the cursor and returns only that authenticated connection's own current state and retained messages; it never selects the supplied room. Matching scope with an unoffered cursor is denied. Legacy status/read/ack APIs remain available for existing tests. Browser uses one sync RPC instead of separate status/read, and ACKs only on new entries. For a matched notification with new entries: 3 RPC calls -> 2; with no new entries and nonzero cursor: 3 -> 1. These are command-count comparisons, not measured network latency or bandwidth. No automatic resend. Client still has epoch invalidation and 30-second reconciliation.
 Actual local Go 1.23.2 Linux GOPROXY=off GOTOOLCHAIN=local go test -race -count=1 ./... PASS core 1.143s and session 1.546s; new TestAtomicSync1000 separately PASS (0.014s), 1000 four-member rounds including scope mismatch, future cursor, own-room-only result, empty delta and exit. Node 22.16.0 test-chat-client.mjs PASS checks=16012 lifecycle=1000, test-ws-load-plan.mjs PASS iterations=100; both use fake transports, not sockets. Updated real socket smoke asserts atomic sync and exit behavior; node --check passed but not run. Actual build attempt failed with go.mod requires go >= 1.27.0 (running go 1.23.2; GOTOOLCHAIN=local). Centrifuge compile and real network remain unverified. Prior 100k/600k JSON RPC fleet evidence unchanged; 108M core-only test not repeated. No Windows PC access, no deployment, paid service or merge.
+
+## Safe Windows verification launcher (current)
+
+Run from `docs/experiments/yorimichi/go-transport` after checking out this branch:
+
+```powershell
+& .\run-local-check.ps1
+& .\run-local-check.ps1 -LoadClients 4 -LoadRounds 1
+```
+
+The first command runs unit and smoke tests without a load fleet. The second runs four local WebSocket clients for one ten-second round. It does **not** connect to a public endpoint, alter execution policy, kill pre-existing listeners, or deploy. The launcher no longer runs `go mod tidy`; Go tests and builds use `-mod=readonly` so an untidy `go.mod` or missing `go.sum` is reported as an error instead of silently changed. The earlier manual `go mod tidy` instructions above are **not** part of the current launcher.
+
+Optional race detector (requires a working `gcc`/CGO toolchain on Windows):
+
+```powershell
+& .\run-local-check.ps1 -TestRace
+```
+
+Without `-TestRace`, the script prints `YORIMICHI_RACE_TEST_NOT_RUN`; do not report race coverage as passed. Review the terminal output and the temporary log path. Actual full Go adapter build and WebSocket load tests must still be run on a suitable machine before any 100k-capacity claim.
