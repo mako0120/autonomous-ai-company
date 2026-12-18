@@ -66,3 +66,9 @@ From the checked-out branch's `go-transport` directory, start with:
 ```
 
 No real-socket or Windows test pass is claimed until the script actually prints `YORIMICHI_WS_LOAD_PASS` and `YORIMICHI_LOCAL_CHECK_PASS`. This is a local 4-user test, not a 100,000-socket proof.
+
+## Manual GitHub Actions verification (not run automatically)
+
+The repository now includes `.github/workflows/yorimichi-manual-smoke.yml`, a **workflow_dispatch-only** job. It runs Go race tests (core and transport), Node deterministic suites, builds the Centrifuge adapter, then launches the server on localhost and verifies real WebSocket traffic with four clients for one 10-second round. The job has a 15-minute timeout, minimal read-only repository permission, and no deployment or external load targets.
+
+This workflow does **not** run on push or PR and therefore does not silently consume GitHub Actions minutes. GitHub generally requires a `workflow_dispatch` workflow to be present on the repository's default branch before it can be manually triggered; this draft PR alone does not make it runnable. Check the repository's Actions billing/quota and review the workflow before running it after an approved merge. No CI or real-socket success is claimed until a completed run and logs are inspected.
