@@ -28,16 +28,21 @@ func TestRPCGuardConcurrentBurst(t *testing.T) {
  start:=make(chan struct{})
  hold:=make(chan struct{})
  var wg sync.WaitGroup
+ var attempts sync.WaitGroup
  wg.Add(clients)
+ attempts.Add(clients)
  for i:=0;i<clients;i++ {go func(){
   defer wg.Done()
   <-start
-  if g.tryAcquire(){<-hold;g.release()}
+  accepted:=g.tryAcquire()
+  attempts.Done()
+  if accepted{<-hold;g.release()}
  }()}
  close(start)
- // Releasing immediately could admit more than 8 sequentially; hold
- // accepted operations until all contenders have attempted acquisition.
- // A second WaitGroup tracks attempts, independent of completion.
+ // All 1000 attempts happen before any accepted operation is released.
+ attempts.Wait()
+ _,held,rejectedAtPeak:=g.snapshot()
+ if held!=8||rejectedAtPeak!=clients-8{t.Fatalf("burst accepted %d rejected %d",held,rejectedAtPeak)}
  close(hold)
  wg.Wait()
  active,peak,rejected:=g.snapshot()
