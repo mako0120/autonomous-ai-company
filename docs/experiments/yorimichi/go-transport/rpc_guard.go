@@ -38,8 +38,8 @@ func (g *rpcGuard) tryAcquire() bool {
  }
 }
 func (g *rpcGuard) release() {
- <-g.slots
  g.active.Add(-1)
+ <-g.slots
 }
 func (g *rpcGuard) snapshot() (active,peak int64,rejected uint64) {
  return g.active.Load(),g.peak.Load(),g.rejected.Load()
