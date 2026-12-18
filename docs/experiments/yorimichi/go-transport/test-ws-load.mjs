@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {Wire} from './chat-client.mjs';
 import {LatencyHistogram} from './latency-histogram.mjs';
+import {assessLoad} from './load-evidence-gate.mjs';
 const endpoint='ws://127.0.0.1:8796/connection/websocket';
 const health='http://127.0.0.1:8796/health';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -68,6 +69,9 @@ async function main(){
   if(users%2)throw new Error('even clients required');
   const r=await fetch(health,{signal:AbortSignal.timeout(5000)});assert.ok(r.ok&&await r.text()==='yorimichi-local-v1');
   const result=await runFleet({users,rounds,makePeer:()=>new Wire(new WebSocket(endpoint),()=>{},()=>{})});
+  const gate=assessLoad(result);
+  console.log('YORIMICHI_WS_LOAD_EVIDENCE '+JSON.stringify({result,gate}));
+  assert.ok(gate.pass,'load evidence gate failed: '+gate.failures.join('; '));
   console.log('YORIMICHI_WS_LOAD_PASS '+JSON.stringify(result));
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)await main();
