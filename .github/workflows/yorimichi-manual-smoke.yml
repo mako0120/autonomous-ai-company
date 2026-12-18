@@ -1,0 +1,59 @@
+name: YORIMICHI manual localhost smoke
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  localhost-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: docs/experiments/yorimichi/go-transport
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Go core tests (race detector)
+        working-directory: docs/experiments/yorimichi/go-core
+        run: go test -race -count=1 ./...
+      - name: Node deterministic suites
+        run: |
+          node test-chat-client.mjs
+          node test-ws-load-plan.mjs
+          node --test test-ws-load-metrics.test.mjs latency-histogram.test.mjs load-evidence-gate.test.mjs
+          node --test ../burst-admission.test.mjs
+      - name: Go adapter dependencies and race tests
+        run: |
+          go mod tidy
+          go mod verify
+          go test -race -mod=readonly -count=1 ./...
+          go build -mod=readonly -o /tmp/yorimichi-local .
+      - name: Real loopback WebSocket smoke (4 clients, 1 round)
+        shell: bash
+        env:
+          YORIMICHI_CAPACITY: '256'
+          YORIMICHI_LOAD_CLIENTS: '4'
+          YORIMICHI_LOAD_ROUNDS: '1'
+        run: |
+          set -euo pipefail
+          /tmp/yorimichi-local >/tmp/yorimichi-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; cat /tmp/yorimichi-server.log' EXIT
+          ready=0
+          for i in $(seq 1 90); do
+            if curl --silent --fail --max-time 1 http://127.0.0.1:8796/health | grep -qx 'yorimichi-local-v1'; then ready=1; break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then echo 'LOCAL_SERVER_NOT_READY'; exit 1; fi
+          node test-websocket.mjs
+          node test-ws-load.mjs
+          echo 'YORIMICHI_MANUAL_CI_SMOKE_PASS'
