@@ -42,9 +42,9 @@ func TestRPCGuardConcurrentBurst(t *testing.T) {
  // All 1000 attempts happen before any accepted operation is released.
  attempts.Wait()
  _,held,rejectedAtPeak:=g.snapshot()
- if held!=8||rejectedAtPeak!=clients-8{t.Fatalf("burst accepted %d rejected %d",held,rejectedAtPeak)}
  close(hold)
  wg.Wait()
+ if held!=8||rejectedAtPeak!=clients-8{t.Fatalf("burst accepted %d rejected %d",held,rejectedAtPeak)}
  active,peak,rejected:=g.snapshot()
  if active!=0||peak>8||peak<1||rejected>clients{t.Fatalf("burst snapshot %d %d %d",active,peak,rejected)}
 }
