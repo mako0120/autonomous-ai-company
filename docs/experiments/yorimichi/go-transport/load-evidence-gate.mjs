@@ -12,6 +12,9 @@ export function assessLoad(result,{maxRpcP99Ms=1000,maxRoundP99Ms=10000,maxLaten
  for(const key of ['admissionMs','elapsedMs','roundP50Ms','roundP95Ms','roundP99Ms','maxScheduleLatenessMs']){
   if(!positive(result?.[key]))failures.push('invalid '+key);
  }
+ // All timings are measured against the same monotonic clock by the load harness.
+ if(positive(result?.elapsedMs)&&positive(result?.admissionMs)&&result.elapsedMs<result.admissionMs)failures.push('elapsed time shorter than admission');
+ if(Array.isArray(result?.roundMs)&&result.roundMs.every(positive)&&positive(result?.elapsedMs)&&result.roundMs.some(ms=>ms>result.elapsedMs))failures.push('round duration exceeds total elapsed time');
  if(!positive(maxRpcP99Ms)||!positive(maxRoundP99Ms)||!positive(maxLatenessMs))throw new RangeError('invalid thresholds');
  if(result?.roundP50Ms>result?.roundP95Ms||result?.roundP95Ms>result?.roundP99Ms)failures.push('round percentile ordering invalid');
  if(result?.roundP99Ms>maxRoundP99Ms)failures.push('round p99 threshold exceeded');

@@ -12,3 +12,6 @@ test('no evidence cannot pass',()=>assert.equal(assessLoad(null).pass,false));
 test('fabricated round percentile cannot pass',()=>{const r=sample();r.roundP99Ms=17;assert.match(assessLoad(r).failures.join(','),/percentiles disagree/);});
 test('negative ACK and fractional RPC count fail closed',()=>{const r=sample();r.acks=-1;r.rpcLatencyMs.send.count=7.5;const failures=assessLoad(r).failures.join(',');assert.match(failures,/incomplete/);assert.match(failures,/invalid send/);});
 test('fractional overflow and negative round duration fail closed',()=>{const r=sample();r.rpcLatencyMs.ack.overflow=0.5;r.roundMs[0]=-1;assert.equal(assessLoad(r).pass,false);});
+
+test('elapsed shorter than admission cannot pass',()=>{const r=sample();r.elapsedMs=29;assert.match(assessLoad(r).failures.join(','),/shorter than admission/);});
+test('round longer than total elapsed cannot pass',()=>{const r=sample();r.roundMs=[15,20001];r.roundP50Ms=15;r.roundP95Ms=20001;r.roundP99Ms=20001;assert.match(assessLoad(r).failures.join(','),/round duration exceeds/);});
