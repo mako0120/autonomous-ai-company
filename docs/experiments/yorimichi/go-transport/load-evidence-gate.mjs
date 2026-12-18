@@ -13,6 +13,7 @@ export function assessLoad(result,{maxRpcP99Ms=1000,maxRoundP99Ms=10000,maxLaten
   if(!positive(result?.[key]))failures.push('invalid '+key);
  }
  if(!positive(maxRpcP99Ms)||!positive(maxRoundP99Ms)||!positive(maxLatenessMs))throw new RangeError('invalid thresholds');
+ if(result?.roundP50Ms>result?.roundP95Ms||result?.roundP95Ms>result?.roundP99Ms)failures.push('round percentile ordering invalid');
  if(result?.roundP99Ms>maxRoundP99Ms)failures.push('round p99 threshold exceeded');
  if(result?.maxScheduleLatenessMs>maxLatenessMs)failures.push('schedule lateness threshold exceeded');
  for(const method of ['send','read','ack']){
