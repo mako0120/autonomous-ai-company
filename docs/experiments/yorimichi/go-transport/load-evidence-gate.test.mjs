@@ -8,3 +8,7 @@ test('high p99 and schedule lateness fail',()=>{const r=sample();r.rpcLatencyMs.
 test('missing metrics and overflow fail',()=>{const r=sample();delete r.rpcLatencyMs.read;r.rpcLatencyMs.ack.overflow=1;assert.equal(assessLoad(r).pass,false);});
 test('invalid thresholds rejected',()=>assert.throws(()=>assessLoad(sample(),{maxRpcP99Ms:-1}),RangeError));
 test('no evidence cannot pass',()=>assert.equal(assessLoad(null).pass,false));
+
+test('fabricated round percentile cannot pass',()=>{const r=sample();r.roundP99Ms=17;assert.match(assessLoad(r).failures.join(','),/percentiles disagree/);});
+test('negative ACK and fractional RPC count fail closed',()=>{const r=sample();r.acks=-1;r.rpcLatencyMs.send.count=7.5;const failures=assessLoad(r).failures.join(',');assert.match(failures,/incomplete/);assert.match(failures,/invalid send/);});
+test('fractional overflow and negative round duration fail closed',()=>{const r=sample();r.rpcLatencyMs.ack.overflow=0.5;r.roundMs[0]=-1;assert.equal(assessLoad(r).pass,false);});
