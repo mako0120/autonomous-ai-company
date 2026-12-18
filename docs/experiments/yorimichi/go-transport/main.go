@@ -18,6 +18,7 @@ const address = "127.0.0.1:8796"
 
 func main() {
  capacity,err:=parseCapacity(os.Getenv("YORIMICHI_CAPACITY"));if err!=nil{log.Fatal(err)}
+ reserve,err:=parseReserve(os.Getenv("YORIMICHI_RESERVE"),capacity);if err!=nil{log.Fatal(err)}
  hub,err:=session.New(capacity);if err!=nil{log.Fatal(err)}
  rpcLimit,err:=parseRPCLimit(os.Getenv("YORIMICHI_RPC_INFLIGHT"));if err!=nil{log.Fatal(err)}
  guard,err:=newRPCGuard(rpcLimit);if err!=nil{log.Fatal(err)}
@@ -64,10 +65,12 @@ func main() {
   CheckOrigin:func(r *http.Request)bool{return r.Host==address&&(r.Header.Get("Origin")==""||r.Header.Get("Origin")=="http://"+address)},
   MessageSizeLimit:16384,UseWriteBufferPool:true,
  })
- slots:=make(chan struct{},capacity)
+ // Reserve connection headroom without changing the hard upper capacity guard.
+ slots:=make(chan struct{},capacity-reserve)
  mux:=http.NewServeMux();registerPage(mux)
  mux.HandleFunc("/connection/websocket",func(w http.ResponseWriter,r *http.Request){
   if r.Host!=address{http.Error(w,"invalid host",http.StatusForbidden);return}
+  if !decideAdmission(len(slots),capacity,reserve,true).Allow {http.Error(w,"headroom reserved",http.StatusServiceUnavailable);return}
   select{case slots<-struct{}{}:defer func(){<-slots}();default:http.Error(w,"capacity",http.StatusServiceUnavailable);return}
   ws.ServeHTTP(w,r)
  })
@@ -75,7 +78,7 @@ func main() {
  srv:=&http.Server{Addr:address,Handler:mux,ReadHeaderTimeout:5*time.Second,MaxHeaderBytes:16384}
  ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt);defer stop()
  done:=make(chan error,1);go func(){done<-srv.ListenAndServe()}()
- log.Printf("local transport: http://%s capacity=%d rpc_inflight_limit=%d",address,capacity,rpcLimit)
+ log.Printf("local transport: http://%s capacity=%d reserve=%d rpc_inflight_limit=%d",address,capacity,reserve,rpcLimit)
  select{case err:=<-done:if err!=http.ErrServerClosed{log.Fatal(err)};case <-ctx.Done():}
  shutdown,cancel:=context.WithTimeout(context.Background(),5*time.Second);defer cancel()
  if err:=node.Shutdown(shutdown);err!=nil{log.Print(err)}
