@@ -32,6 +32,7 @@ try {
     Invoke-Checked node @('test-chat-client.mjs')
     Invoke-Checked node @('test-ws-load-plan.mjs')
     Invoke-Checked node @('--test','test-ws-load-metrics.test.mjs')
+    Invoke-Checked node @('--test','latency-histogram.test.mjs')
     Invoke-Checked node @('--test','..\\burst-admission.test.mjs')
     Invoke-Checked go @('mod','tidy')
     Invoke-Checked go @('mod','verify')
