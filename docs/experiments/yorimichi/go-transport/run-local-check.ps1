@@ -35,9 +35,17 @@ try {
     Invoke-Checked node @('--test','latency-histogram.test.mjs')
     Invoke-Checked node @('--test','load-evidence-gate.test.mjs')
     Invoke-Checked node @('--test','..\\burst-admission.test.mjs')
-    # Never mutate go.mod/go.sum in a validation launcher.
-    Invoke-Checked go @('mod','verify')
-    Invoke-Checked go @('test','-mod=readonly','-count=1','./...')
+    # Fresh checkouts may lack go.sum. Resolve dependencies in a disposable copy,
+    # never in the source tree. Preserve the sibling replace ../go-core layout.
+    $workspace = Join-Path $logs 'workspace'
+    New-Item -ItemType Directory -Path $workspace | Out-Null
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\go-core') -Destination (Join-Path $workspace 'go-core') -Recurse -Force
+    Copy-Item -LiteralPath $PSScriptRoot -Destination (Join-Path $workspace 'go-transport') -Recurse -Force
+    Push-Location (Join-Path $workspace 'go-transport')
+    try {
+        Invoke-Checked go @('mod','tidy')
+        Invoke-Checked go @('mod','verify')
+        Invoke-Checked go @('test','-mod=readonly','-count=1','./...')
     if ($TestRace) {
         # On Windows, Go's race detector needs a working C toolchain (CGO).
         if (!(Get-Command gcc -ErrorAction SilentlyContinue)) { throw 'Race test requires gcc on PATH; install a compatible C toolchain or rerun without -TestRace' }
@@ -45,8 +53,9 @@ try {
     } else {
         Write-Output 'YORIMICHI_RACE_TEST_NOT_RUN (use -TestRace with gcc on PATH)'
     }
-    $exe = Join-Path $logs 'yorimichi-local.exe'
-    Invoke-Checked go @('build','-mod=readonly','-o',$exe,'.')
+        $exe = Join-Path $logs 'yorimichi-local.exe'
+        Invoke-Checked go @('build','-mod=readonly','-o',$exe,'.')
+    } finally { Pop-Location }
     $env:YORIMICHI_CAPACITY = [string][Math]::Max(256,$LoadClients)
     $proc = Start-Process -FilePath $exe -PassThru -RedirectStandardOutput (Join-Path $logs 'stdout.log') -RedirectStandardError (Join-Path $logs 'stderr.log')
     $ready = $false
