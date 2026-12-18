@@ -52,3 +52,17 @@ Optional race detector (requires a working `gcc`/CGO toolchain on Windows):
 ```
 
 Without `-TestRace`, the script prints `YORIMICHI_RACE_TEST_NOT_RUN`; do not report race coverage as passed. Review the terminal output and the temporary log path. Actual full Go adapter build and WebSocket load tests must still be run on a suitable machine before any 100k-capacity claim.
+
+## Fresh checkout: isolated Go dependency resolution
+
+The GitHub transport directory currently has `go.mod` but no committed `go.sum`. A strict `-mod=readonly` build on an untouched checkout can therefore fail before WebSocket tests start.
+
+The Windows runner now copies `go-core` and `go-transport` into a unique temporary workspace, runs `go mod tidy` and `go mod verify` **only in that copy**, then runs read-only tests and builds the temporary executable. The original source's `go.mod` and `go.sum` remain untouched. Dependency downloads require network access on first use; a network or checksum failure stops the run rather than being reported as success. Temporary workspaces and logs are retained at the printed path for diagnosis and should be manually deleted when no longer needed.
+
+From the checked-out branch's `go-transport` directory, start with:
+
+```powershell
+& .\run-local-check.ps1 -LoadClients 4 -LoadRounds 1
+```
+
+No real-socket or Windows test pass is claimed until the script actually prints `YORIMICHI_WS_LOAD_PASS` and `YORIMICHI_LOCAL_CHECK_PASS`. This is a local 4-user test, not a 100,000-socket proof.
