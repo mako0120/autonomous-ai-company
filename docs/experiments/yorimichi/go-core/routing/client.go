@@ -44,7 +44,11 @@ func (c RelayClient) request(ctx context.Context,path string,p relayRequest)([]b
  req.Header.Set("X-Gateway-ID",c.Gateway)
  req.Header.Set("X-Gateway-Key",c.Key)
  client:=c.HTTP
- if client==nil{client=&http.Client{Timeout:5*time.Second}}
+ // Never forward gateway credentials to redirect targets, even on the same host.
+ // Copy a supplied client to avoid mutating caller-owned shared state.
+ if client==nil{client=&http.Client{}} else {copyClient:=*client;client=&copyClient}
+ client.CheckRedirect=func(_ *http.Request,_ []*http.Request)error{return http.ErrUseLastResponse}
+ if client.Timeout==0||client.Timeout>5*time.Second{client.Timeout=5*time.Second}
  resp,err:=client.Do(req);if err!=nil{return nil,err}
  defer resp.Body.Close()
  if (path=="/internal/send"&&resp.StatusCode!=http.StatusNoContent)||(path=="/internal/drain"&&resp.StatusCode!=http.StatusOK){return nil,fmt.Errorf("%w: status %d",ErrRelayResponse,resp.StatusCode)}
