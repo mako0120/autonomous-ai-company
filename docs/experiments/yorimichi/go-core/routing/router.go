@@ -14,7 +14,7 @@ type Endpoint struct { Session string; Gateway string }
 type route struct { owner Endpoint; peer Endpoint; epoch uint64 }
 // Directory is a single-process reference model. A distributed implementation
 // requires atomic shared coordination and authenticated gateway-to-gateway RPC.
-type Directory struct { mu sync.Mutex; routes map[string]route; next uint64 }
+type Directory struct { mu sync.Mutex; routes map[string]route; next uint64; inbox map[string][]Delivery }
 func New() *Directory {return &Directory{routes:make(map[string]route)}}
 func valid(e Endpoint) bool {return e.Session!="" && e.Gateway!=""}
 // Pair atomically binds both endpoints and returns a fencing epoch.
@@ -45,6 +45,7 @@ func (d *Directory) Leave(source Endpoint,epoch uint64)error{
  reverse,ok:=d.routes[r.peer.Session]
  if !ok||reverse.peer!=source||reverse.epoch!=epoch{return ErrStale}
  delete(d.routes,source.Session);delete(d.routes,r.peer.Session)
+ delete(d.inbox,source.Session);delete(d.inbox,r.peer.Session)
  return nil
 }
 func (d *Directory) ActivePairs()int{d.mu.Lock();defer d.mu.Unlock();return len(d.routes)/2}
