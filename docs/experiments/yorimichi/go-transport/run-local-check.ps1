@@ -1,5 +1,5 @@
 # Windows PowerShell 5.1+. Local-only test; no installation or deployment.
-param([ValidateRange(0,5000)][int]$LoadClients = 0, [ValidateRange(1,1080)][int]$LoadRounds = 6)
+param([ValidateRange(0,5000)][int]$LoadClients = 0, [ValidateRange(1,1080)][int]$LoadRounds = 6, [switch]$TestRace)
 $ErrorActionPreference = 'Stop'
 if ($LoadClients -ne 0 -and ($LoadClients -lt 4 -or ($LoadClients % 2) -ne 0)) { throw 'LoadClients must be an even integer from 4 to 5000, or 0 to skip' }
 function Invoke-Checked([string]$Program, [string[]]$Arguments) {
@@ -35,12 +35,18 @@ try {
     Invoke-Checked node @('--test','latency-histogram.test.mjs')
     Invoke-Checked node @('--test','load-evidence-gate.test.mjs')
     Invoke-Checked node @('--test','..\\burst-admission.test.mjs')
-    Invoke-Checked go @('mod','tidy')
+    # Never mutate go.mod/go.sum in a validation launcher.
     Invoke-Checked go @('mod','verify')
-    Invoke-Checked go @('test','-count=1','./...')
-    Invoke-Checked go @('test','-race','-count=1','./...')
+    Invoke-Checked go @('test','-mod=readonly','-count=1','./...')
+    if ($TestRace) {
+        # On Windows, Go's race detector needs a working C toolchain (CGO).
+        if (!(Get-Command gcc -ErrorAction SilentlyContinue)) { throw 'Race test requires gcc on PATH; install a compatible C toolchain or rerun without -TestRace' }
+        Invoke-Checked go @('test','-race','-mod=readonly','-count=1','./...')
+    } else {
+        Write-Output 'YORIMICHI_RACE_TEST_NOT_RUN (use -TestRace with gcc on PATH)'
+    }
     $exe = Join-Path $logs 'yorimichi-local.exe'
-    Invoke-Checked go @('build','-o',$exe,'.')
+    Invoke-Checked go @('build','-mod=readonly','-o',$exe,'.')
     $env:YORIMICHI_CAPACITY = [string][Math]::Max(256,$LoadClients)
     $proc = Start-Process -FilePath $exe -PassThru -RedirectStandardOutput (Join-Path $logs 'stdout.log') -RedirectStandardError (Join-Path $logs 'stderr.log')
     $ready = $false
