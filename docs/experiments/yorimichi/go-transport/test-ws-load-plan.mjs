@@ -20,7 +20,7 @@ function fakeFleet(failAt=-1){
  return {makePeer,wait:async ms=>{now+=ms;},clock:()=>now,counts:()=>({created,closed}),log:()=>{}};
 }
 for(let i=0;i<100;i++){
- const f=fakeFleet();const r=await runFleet({users:8,rounds:6,...f});assert.equal(r.sends,48);assert.equal(r.reads,48);assert.equal(r.acks,48);assert.equal(r.elapsedMs,60000);assert.deepEqual(f.counts(),{created:8,closed:8});
+ const f=fakeFleet();const r=await runFleet({users:8,rounds:6,...f});assert.equal(r.sends,48);assert.equal(r.reads,48);assert.equal(r.acks,48);assert.equal(r.elapsedMs,60000);for(const method of ['send','read','ack']){assert.equal(r.rpcLatencyMs[method].count,48);assert.equal(r.rpcLatencyMs[method].p50,0);assert.equal(r.rpcLatencyMs[method].p95,0);assert.equal(r.rpcLatencyMs[method].p99,0);}assert.equal(r.maxScheduleLatenessMs,0);assert.deepEqual(f.counts(),{created:8,closed:8});
 }
 const failure=fakeFleet(3);await assert.rejects(runFleet({users:8,rounds:1,...failure}),/connect failure/);assert.deepEqual(failure.counts(),{created:8,closed:8});
 console.log('WS_LOAD_PLAN_PASS iterations=100');
