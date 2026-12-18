@@ -1,0 +1,39 @@
+name: YORIMICHI Go core verification
+
+on:
+  pull_request:
+    branches:
+      - chatgpt/yorimichi-reference
+    paths:
+      - 'docs/experiments/yorimichi/go-core/**'
+      - '.github/workflows/yorimichi-go-core.yml'
+  push:
+    branches:
+      - chatgpt/yorimichi-reference
+    paths:
+      - 'docs/experiments/yorimichi/go-core/**'
+      - '.github/workflows/yorimichi-go-core.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: docs/experiments/yorimichi/go-core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: docs/experiments/yorimichi/go-core/go.mod
+          cache: false
+      - name: Vet core
+        run: go vet ./...
+      - name: Test core with race detector
+        run: go test -race -count=1 -timeout=3m ./...
+      - name: Repeat coordinator separate-process integration
+        run: go test -race -count=3 -timeout=2m -run '^TestCoordinatorSeparateProcessTwoGateways$' ./cmd/coordinator
